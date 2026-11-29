@@ -1343,7 +1343,9 @@ void Voice::reset()
 
 void Voice::setLines(const CpuLines &lines, unsigned triggers)
 {
-	if (triggers != m_triggers && lines.gate && m_lines.gate && !lines.slide)
+	// GATE counts as still raised while the circuit has not yet stepped over its fall: a note that ends and the next that
+	// starts between two control steps (back-to-back notes in a sequence) must restart the envelopes too.
+	if (triggers != m_triggers && lines.gate && (m_lines.gate || m_impl->gateWas) && !lines.slide)
 		m_retrigger = true;
 	if (m_retrigger || lines.gate != m_lines.gate || lines.accent != m_lines.accent || lines.slide != m_lines.slide)
 		m_fastLeft = m_fastTotal;
