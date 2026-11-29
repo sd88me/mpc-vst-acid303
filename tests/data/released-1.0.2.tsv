@@ -1,0 +1,26 @@
+# name=Acid-303	vendor=sd88me	uid=A303	version=1002	params=24	programs=0	inputs=0	outputs=2	flags=0x130	category=2
+index	key	name	unit	default	default_text	min_text	max_text	options
+0	tune	Tune	ct	0.500000	0	-700	700	
+1	cutoff	Cut Off		0.500000	5.0	0.0	10.0	
+2	resonance	Resonance		0.500000	5.0	0.0	10.0	
+3	env_mod	Env Mod		0.500000	5.0	0.0	10.0	
+4	decay	Decay		0.500000	5.0	0.0	10.0	
+5	accent	Accent		0.500000	5.0	0.0	10.0	
+6	volume	Volume		0.700000	7.0	0.0	10.0	
+7	waveform	Waveform		0.000000	SAW	SAW	SQUARE	SAW|SQUARE
+8	accent_hold	Accent		0.000000	OFF	OFF	ON	OFF|ON
+9	quality	Quality		0.500000	AUTO	HQ	ECO	HQ|AUTO|ECO
+10	devil_fish	Devil Fish		0.000000	OFF	OFF	ON	OFF|ON
+11	soft_attack	Soft Attack		0.200000	2.0	0.0	10.0	
+12	normal_decay	Normal Decay		0.200000	2.0	0.0	10.0	
+13	accent_decay	Accent Decay		0.270000	2.7	0.0	10.0	
+14	filter_tracking	Filter Tracking		0.000000	0.0	0.0	10.0	
+15	overdrive	Overdrive		0.000000	0.0	0.0	10.0	
+16	slide_time	Slide Time		0.000000	0.0	0.0	10.0	
+17	filter_fm	Filter FM		0.000000	0.0	0.0	10.0	
+18	sweep_speed	Sweep Speed		0.500000	NORM	FAST	SLOW	FAST|NORM|SLOW
+19	accent_sweep	Accent Sweep		1.000000	0	0	2	0|1|2
+20	muffler	Muffler		0.000000	2	0	2	0|1|2
+21	sub_osc	Sub Osc		0.000000	OFF	OFF	ON	OFF|ON
+22	sub_level	Sub Level		0.500000	MID	HIGH	LOW	HIGH|MID|LOW
+23	vco	VCO		0.000000	ON	ON	OFF	ON|OFF
