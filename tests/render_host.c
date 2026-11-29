@@ -40,7 +40,7 @@ static intptr_t master(AEffect *e, int32_t op, int32_t i, intptr_t v, void *p, f
 }
 
 enum { TUNE, CUTOFF, RESO, ENVMOD, DECAY, ACCENT, VOLUME, WAVE, HOLD, QUALITY, DF, SOFT, NDECAY, ADECAY, TRACK, OD, SLIDE, FM,
-       SWSPEED, ACSWEEP, MUFFLER, SUB, SUBLVL, VCO };
+       SWSPEED, ACSWEEP, MUFFLER, SUB, SUBLVL, VCO, SUBKNOB };
 typedef struct { int p; float v; } set_t;
 typedef struct { const char *name; set_t set[16]; int sweep, backToBack; } seq_t;
 
@@ -49,7 +49,7 @@ static const seq_t SEQS[] = {
 	{"square_res", {{WAVE, 1}, {CUTOFF, .35f}, {RESO, .95f}, {ENVMOD, .8f}, {ACCENT, 1}, {DECAY, .3f}, {-1, 0}}, 0, 0},
 	{"hq", {{QUALITY, 0}, {CUTOFF, .6f}, {RESO, .8f}, {-1, 0}}, 0, 0},
 	{"eco", {{QUALITY, 1}, {CUTOFF, .6f}, {RESO, .8f}, {-1, 0}}, 0, 0},
-	{"devil_fish", {{DF, 1}, {CUTOFF, .4f}, {RESO, .8f}, {OD, .45f}, {FM, .4f}, {TRACK, .5f}, {SUB, 1}, {SUBLVL, .5f}, {MUFFLER, .5f},
+	{"devil_fish", {{DF, 1}, {CUTOFF, .4f}, {RESO, .8f}, {OD, .45f}, {FM, .4f}, {TRACK, .5f}, {SUB, 1}, {SUBLVL, 0}, {MUFFLER, .5f},
 	                {ACSWEEP, .5f}, {SWSPEED, 1}, {SLIDE, .5f}, {SOFT, .5f}, {-1, 0}}, 0, 0},
 	{"sweep", {{RESO, .85f}, {-1, 0}}, 1, 0},
 	{"back_to_back", {{DECAY, .3f}, {-1, 0}}, 0, 1},
@@ -79,8 +79,11 @@ int main(int argc, char **argv)
 		e->dispatcher(e, 10, 0, 0, 0, 44100.0f);
 		e->dispatcher(e, 11, 0, 128, 0, 0);
 		e->dispatcher(e, 12, 0, 1, 0, 0);
-		for (int i = 0; q->set[i].p >= 0; ++i)
+		for (int i = 0; q->set[i].p >= 0; ++i) {
 			e->setParameter(e, q->set[i].p, q->set[i].v);
+			if (q->set[i].p == SUBLVL && e->numParams > SUBKNOB) /* 2.x: the knob at the old switches' level (all ON here) */
+				e->setParameter(e, SUBKNOB, q->set[i].v < .25f ? 1.f : q->set[i].v < .75f ? .5f : .25f);
+		}
 		struct timespec a, b;
 		double spent = 0;
 		for (int blk = 0; blk < BLOCKS; ++blk) {

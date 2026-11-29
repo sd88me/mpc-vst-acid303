@@ -169,7 +169,7 @@
   },
   {
    "key": "sub_osc",
-   "name": "Sub Osc",
+   "name": "(unused)",
    "options": [
     "OFF",
     "ON"
@@ -178,7 +178,7 @@
   },
   {
    "key": "sub_level",
-   "name": "Sub Level",
+   "name": "(unused)",
    "options": [
     "HIGH",
     "MID",
@@ -188,12 +188,49 @@
   },
   {
    "key": "vco",
-   "name": "VCO",
+   "name": "(unused)",
    "options": [
     "ON",
     "OFF"
    ],
    "default": "ON"
+  },
+  {
+   "key": "sub_volume",
+   "name": "Sub Level",
+   "min": 0,
+   "max": 10,
+   "default": 0
+  },
+  {
+   "key": "distortion",
+   "name": "Distortion",
+   "options": [
+    "OFF",
+    "ON"
+   ],
+   "default": "OFF"
+  },
+  {
+   "key": "dist_drive",
+   "name": "Dist",
+   "min": 0,
+   "max": 10,
+   "default": 5
+  },
+  {
+   "key": "dist_tone",
+   "name": "Dist Tone",
+   "min": 0,
+   "max": 10,
+   "default": 5
+  },
+  {
+   "key": "dist_level",
+   "name": "Dist Level",
+   "min": 0,
+   "max": 10,
+   "default": 5
   }
  ],
  "sections": [
@@ -226,9 +263,16 @@
     "sweep_speed",
     "accent_sweep",
     "muffler",
-    "sub_osc",
-    "sub_level",
-    "vco"
+    "sub_volume"
+   ]
+  },
+  {
+   "label": "DISTORTION",
+   "keys": [
+    "distortion",
+    "dist_drive",
+    "dist_tone",
+    "dist_level"
    ]
   }
  ]

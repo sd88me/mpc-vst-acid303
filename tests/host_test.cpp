@@ -179,18 +179,30 @@ static void testIdentity(const std::string& data)
     CHECK(e->uniqueID == AC_EXPECT_UID, "uid %08x", e->uniqueID);
     CHECK(text(e, effGetEffectName, 0) == AC_EXPECT_NAME, "name \"%s\"", text(e, effGetEffectName, 0).c_str());
     CHECK(text(e, effGetVendorString, 0) == id["vendor"], "vendor");
-    CHECK(e->numParams == std::stoi(id["params"]) && e->numParams == NPARAMS, "%d parameters", e->numParams);
+    const int released = std::stoi(id["params"]);
+    CHECK(released == 24 && e->numParams == NPARAMS && NPARAMS == released + 5, "%d parameters", e->numParams);
     CHECK(e->numInputs == 0 && e->numOutputs == 2, "channels");
     CHECK(e->numPrograms == std::stoi(id["programs"]), "%d programs", e->numPrograms);
     CHECK((e->flags & effFlagsIsSynth) && (e->flags & effFlagsProgramChunks) && (e->flags & effFlagsCanReplacing), "flags %x", e->flags);
     CHECK(e->dispatcher(e, effGetPlugCategory, 0, 0, nullptr, 0) == std::stol(id["category"]), "category");
     CHECK(e->dispatcher(e, effGetVendorVersion, 0, 0, nullptr, 0) == 2000, "version");
-    for (int i = 0; i < NPARAMS; i++)
+    // 2.0's own, appended: name, default text
+    const char* added[][3] = {{"sub_volume", "Sub Level", "0.0"}, {"distortion", "Distortion", "OFF"}, {"dist_drive", "Dist", "5.0"},
+                              {"dist_tone", "Dist Tone", "5.0"}, {"dist_level", "Dist Level", "5.0"}};
+    for (int k = 0; k < 5; k++)
+    {
+        const int i = released + k;
+        CHECK(std::string(added[k][0]) == PARAMS[i].key && text(e, effGetParamName, i) == added[k][1] && disp(e, i) == added[k][2],
+              "appended %d: %s \"%s\" = %s", i, PARAMS[i].key, text(e, effGetParamName, i).c_str(), disp(e, i).c_str());
+        CHECK(e->dispatcher(e, effCanBeAutomated, i, 0, nullptr, 0) == 1, "%s automatable", PARAMS[i].key);
+    }
+    for (int i = 0; i < released; i++)
     {
         const std::vector<std::string> f = split(lines[(size_t)i + 2], '\t');
         const std::string key = f[1];
         CHECK(key == PARAMS[i].key, "index %d is %s, released %s", i, PARAMS[i].key, key.c_str());
-        CHECK(text(e, effGetParamName, i) == f[2], "%s name \"%s\"", key.c_str(), text(e, effGetParamName, i).c_str());
+        const std::string name = key == "sub_osc" || key == "sub_level" || key == "vco" ? "(unused)" : f[2];   // retired in 2.0
+        CHECK(text(e, effGetParamName, i) == name, "%s name \"%s\"", key.c_str(), text(e, effGetParamName, i).c_str());
         CHECK(text(e, effGetParamLabel, i) == f[3], "%s unit", key.c_str());
         CHECK(e->dispatcher(e, effCanBeAutomated, i, 0, nullptr, 0) == 1, "%s automatable", key.c_str());
         const float released = std::stof(f[4]), want = mirrored(key) ? 1 - released : released;
@@ -380,6 +392,75 @@ static void testSound()
     }
 }
 
+// The controls 2.0 added or retired.
+static void testNewControls()
+{
+    std::printf("== distortion, sub oscillator level, retired controls\n");
+    const std::vector<Ev> notes = {{0, 0x90, 36, 80}, {11025, 0x90, 48, 110}, {12000, 0x80, 36, 0}, {22050, 0x80, 48, 0}};
+    auto run = [&](std::vector<std::pair<const char*, float>> set, long frames = 33075) {
+        AEffect* e = open();
+        for (auto& s : set) e->setParameter(e, idx(s.first), s.second);
+        auto x = render(e, frames, notes);
+        close(e);
+        return x;
+    };
+    auto differ = [](const std::vector<float>& a, const std::vector<float>& b) {
+        std::vector<float> d(a.size());
+        for (size_t i = 0; i < a.size(); i++) d[i] = a[i] - b[i];
+        return rms(d, 0, (long)d.size()) / rms(a, 0, (long)a.size());
+    };
+    const auto clean = run({});
+    CHECK(run({{"dist_drive", 1.f}, {"dist_tone", 0.f}, {"dist_level", 1.f}}) == clean, "distortion off: its knobs change nothing");
+    CHECK(run({{"vco", 1.f}, {"sub_osc", 1.f}, {"sub_level", 0.f}}) == clean, "the retired controls change nothing");
+    const std::vector<std::pair<const char*, float>> df = {{"devil_fish", 1.f}, {"sub_volume", .5f}};
+    auto with = [&](std::vector<std::pair<const char*, float>> more) { auto s = df; s.insert(s.end(), more.begin(), more.end()); return run(s); };
+    CHECK(with({{"vco", 1.f}}) == with({}), "VCO stays on with the Devil Fish on");
+    const auto subOff = run({{"devil_fish", 1.f}});
+    CHECK(run({{"devil_fish", 1.f}, {"sub_osc", 1.f}, {"sub_level", 0.f}}) == subOff, "the old sub switches change nothing");
+    CHECK(run({{"sub_volume", 1.f}}) == clean, "no sub oscillator without the Devil Fish");
+    const double quarter = differ(subOff, with({{"sub_volume", .25f}})), full = differ(subOff, with({{"sub_volume", 1.f}}));
+    CHECK(quarter > 0.01 && full > 1.5 * quarter, "sub level rises with its knob (%g, %g)", quarter, full);
+
+    const auto on = run({{"distortion", 1.f}});
+    CHECK(sane(on) && differ(clean, on) > 0.3, "distortion sounds (%g)", differ(clean, on));
+    const double loud = rms(on, 441, 22050) / rms(clean, 441, 22050);
+    CHECK(loud > 0.5 && loud < 2.0, "LEVEL at the middle is about the clean loudness (%g x)", loud);
+    CHECK(rms(run({{"distortion", 1.f}, {"dist_level", 0.f}}), 4410, 22050) < 1e-6, "LEVEL 0 is silent");
+    CHECK(rms(run({{"distortion", 1.f}, {"dist_level", 1.f}}), 441, 22050) > 1.5 * rms(on, 441, 22050), "LEVEL up is louder");
+    CHECK(differ(on, run({{"distortion", 1.f}, {"dist_drive", 1.f}})) > 0.05, "DIST changes the sound");
+    CHECK(differ(on, run({{"distortion", 1.f}, {"dist_tone", 1.f}})) > 0.2, "TONE changes the sound");
+    for (float q : {0.f, 1.f})   // HQ (4x) and ECO (2x), everything up
+    {
+        const auto x = run({{"quality", q}, {"distortion", 1.f}, {"dist_drive", 1.f}, {"dist_level", 1.f}, {"dist_tone", 1.f}});
+        CHECK(sane(x) && rms(x, 441, 22050) > 0.01, "all up, quality %g", q);
+        AEffect* e = open();
+        e->setParameter(e, idx("quality"), q);
+        for (const char* k : {"distortion", "dist_drive", "dist_level"}) e->setParameter(e, idx(k), 1.f);
+        const auto y = render(e, 132300, {{0, 0x90, 36, 127}, {11025, 0x80, 36, 0}});
+        CHECK(ac_dbg_asleep(e), "with the distortion on it still falls asleep");
+        CHECK(rms(y, 110250, 132300) == 0, "and is silent (%g)", rms(y, 110250, 132300));
+        double last = 0;   // what it cuts off on falling asleep must be inaudible
+        for (long i = 12000; i < 132300; i++) if (y[(size_t)i] != 0) last = std::fabs((double)y[(size_t)i]);
+        CHECK(last < 2e-3, "no click into sleep (%g)", last);
+        close(e);
+    }
+    {
+        // switched and turned while a note holds: finite, and no jump larger than the distorted wave's own
+        AEffect* e = open();
+        std::vector<float> all = render(e, 4410, {{0, 0x90, 36, 80}});
+        std::mt19937 r(3);
+        for (int k = 0; k < 200; k++)
+        {
+            if (k % 20 == 0) e->setParameter(e, idx("distortion"), (float)((k / 20) % 2 == 0));
+            for (const char* n : {"dist_drive", "dist_tone", "dist_level"}) e->setParameter(e, idx(n), (float)(r() % 1000) / 999.f);
+            const auto x = render(e, 128);
+            all.insert(all.end(), x.begin(), x.end());
+        }
+        CHECK(sane(all), "switching and turning while playing");
+        close(e);
+    }
+}
+
 static void testControllers()
 {
     std::printf("== CC 20-35 and NRPN\n");
@@ -466,8 +547,16 @@ static void testState(const std::string& data)
             for (int i = 0; i < NPARAMS; i++) CHECK(b->getParameter(b, i) == before[i], "factory: %s unchanged", PARAMS[i].key);
             continue;
         }
-        CHECK((int)fields.size() >= NPARAMS, "%s: %zu fields", cs, fields.size());
-        for (int i = 0; i < NPARAMS; i++)
+        CHECK((int)fields.size() >= 24, "%s: %zu fields", cs, fields.size());
+        // what 1.0.2 did not have: its default, whatever the instance held; the sub knob from the old two switches
+        const std::string on = fields.at("sub_osc"), level = fields.at("sub_level");
+        const float knob = on != "ON" ? 0.f : level == "HIGH" ? 10.f : level == "MID" ? 5.f : 2.5f;
+        CHECK(std::fabs(ac_dbg_value(b, idx("sub_volume")) - knob) < 1e-3f, "%s: sub %s %s -> %f", cs, on.c_str(), level.c_str(),
+              ac_dbg_value(b, idx("sub_volume")));
+        CHECK(disp(b, idx("distortion")) == "OFF", "%s: distortion off", cs);
+        for (const char* k : {"dist_drive", "dist_tone", "dist_level"})
+            CHECK(disp(b, idx(k)) == "5.0", "%s: %s at its default", cs, k);
+        for (int i = 0; i < 24; i++)
         {
             const std::string key = PARAMS[i].key, saved = fields.at(key);
             if (PARAMS[i].nopts)
@@ -503,6 +592,16 @@ static void testState(const std::string& data)
                           "tune=-1e9;", "waveform=7;", "waveform=sine;", "nonsense=1;", "MPC"})
         setChunk(b, bytes(s));
     CHECK(setChunk(b, bytes("garbage")) == 0, "garbage is refused");
+    const char* sub[][2] = {{"sub_osc=ON;sub_level=HIGH;", "10.0"}, {"sub_osc=ON;sub_level=MID;", "5.0"},
+                            {"sub_osc=ON;sub_level=LOW;", "2.5"}, {"sub_osc=OFF;sub_level=HIGH;", "0.0"},
+                            {"sub_osc=ON;", "5.0"}, {"cutoff=3;", "0.0"}, {"sub_osc=ON;sub_level=HIGH;sub_volume=3;", "3.0"}};
+    for (auto& s : sub)
+    {
+        b->setParameter(b, idx("distortion"), 1.f);
+        b->setParameter(b, idx("sub_volume"), .7f);
+        CHECK(setChunk(b, bytes(s[0])) == 1 && disp(b, idx("distortion")) == "OFF", "%s", s[0]);
+        CHECK(disp(b, idx("sub_volume")) == s[1], "%s -> %s", s[0], disp(b, idx("sub_volume")).c_str());
+    }
     CHECK(setChunk(b, bytes("cutoff=99;tune=-1e9;waveform=square;muffler=1;")) == 1, "labels in any case");
     CHECK(b->getParameter(b, idx("cutoff")) == 1.f && b->getParameter(b, idx("tune")) == 0.f, "out of range is clamped");
     CHECK(disp(b, idx("waveform")) == "SQUARE" && disp(b, idx("muffler")) == "1", "choices");
@@ -591,6 +690,7 @@ int main(int argc, char** argv)
         testIdentity(data);
         testParameters();
         testControllers();
+        testNewControls();
         testState(data);
         testSound();
         testRandom();

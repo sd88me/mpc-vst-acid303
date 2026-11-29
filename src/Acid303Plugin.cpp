@@ -36,6 +36,7 @@ namespace {
 constexpr int kVersion = 2000; // 2.0.0
 constexpr int kChunkFrames = 128;
 constexpr int kReportFrames = 1024; // controller changes reach the screen at most this often
+constexpr int kReleasedParams = 24; // 1.0.x's parameters; what follows them is new in 2.0
 
 mpc::PluginInfo makeInfo()
 {
@@ -142,14 +143,15 @@ public:
     // ---- state ---------------------------------------------------------------------------------------------------------
     // A project or preset saved by 1.0.x: "key=value;..." and a NUL, knobs in their own units, switches by their label.
     // Labels are read as labels, also "2" / "1" / "0" (1.0.2 itself took those for positions and swapped them). The
-    // factory preset's chunk is empty and changes nothing.
+    // factory preset's chunk is empty and changes nothing. What 1.0.x did not have takes its default (the distortion
+    // off), except the sub oscillator's knob, which takes what the old ON and HIGH / MID / LOW switches said.
     bool loadLegacy(const char* data, size_t size)
     {
         if (!data || !size) return false;
         const char* s = data;
         const char* const end = data + strnlen(data, size);
         if (s == end) return true;
-        int found = 0;
+        uint64_t found = 0;
         while (s < end)
         {
             const char* semi = static_cast<const char*>(std::memchr(s, ';', (size_t)(end - s)));
@@ -157,10 +159,24 @@ public:
             const char* eq = static_cast<const char*>(std::memchr(s, '=', (size_t)(semi - s)));
             if (!eq) break;
             char key[64], value[64];
-            if (copyField(key, s, eq) && copyField(value, eq + 1, semi)) found += loadField(key, value) ? 1 : 0;
+            if (copyField(key, s, eq) && copyField(value, eq + 1, semi))
+            {
+                const int i = loadField(key, value);
+                if (i >= 0) found |= 1ull << i;
+            }
             s = semi + 1;
         }
-        return found > 0;
+        if (!found) return false;
+        for (int i = kReleasedParams; i < NPARAMS; ++i)
+            if (!(found >> i & 1)) setNormalised(i, PARAMS[i].def);
+        const int on = keyIndex("sub_osc"), level = keyIndex("sub_level"), knob = keyIndex("sub_volume");
+        if ((found >> on & 1) && !(found >> knob & 1))
+        {
+            static const float kLevel[3] = {10.0f, 5.0f, 2.5f}; // HIGH, MID, LOW: the same three amplitudes
+            const int at = (found >> level & 1) ? std::min(std::max((int)std::lround(get(level)), 0), 2) : 1;
+            set(knob, std::lround(get(on)) == 1 ? kLevel[at] : 0.0f);
+        }
+        return true;
     }
 
 #ifdef AC_TEST // offline test hooks (tests/host_test.cpp); absent from the plugin builds
@@ -248,22 +264,23 @@ private:
         return true;
     }
 
-    bool loadField(const char* key, const char* value)
+    // The parameter the field set, or -1.
+    int loadField(const char* key, const char* value)
     {
         const int i = keyIndex(key);
-        if (i < 0) return false;
+        if (i < 0) return -1;
         const param_t& p = PARAMS[i];
         if (p.nopts)
         {
             for (int o = 0; o < p.nopts; ++o)
-                if (!strcasecmp(value, p.opts[o])) { set(i, (float)o); return true; }
-            return false;
+                if (!strcasecmp(value, p.opts[o])) { set(i, (float)o); return i; }
+            return -1;
         }
         char* rest = nullptr;
         const float v = std::strtof(value, &rest);
-        if (rest == value || !std::isfinite(v)) return false;
+        if (rest == value || !std::isfinite(v)) return -1;
         set(i, std::min(std::max(v, p.min), p.max));
-        return true;
+        return i;
     }
 
     Inst* engine_ = nullptr;

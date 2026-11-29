@@ -23,7 +23,7 @@ static std::vector<float> render(const Scenario &sc, double secs = 6)
 		c0.filterFM = 0.4;
 		c0.overdrive = 0.3;
 		c0.muffler = 1;
-		c0.subOsc = 1;
+		c0.subOsc = 0.25;
 	}
 	v.setControls(c0);
 	const int n = int(secs * 48000), blk = 128, stepLen = 48000 / 8; // 16ths at 120 BPM
@@ -411,7 +411,7 @@ int main(int argc, char **argv)
 			c.accentSweep = 1;
 			c.accent = 1;
 			c.muffler = muf;
-			c.subOsc = 3;
+			c.subOsc = 1;
 			double pk = 0;
 			bool finite = true;
 			note(c, 36, true, 2, [&](double, const Voice::Probe &, float *b) {

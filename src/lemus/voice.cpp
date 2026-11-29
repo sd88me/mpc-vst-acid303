@@ -7,6 +7,7 @@
 // circuits (gate conditioning, MEG, VEG, accent switch and sweep, expo converter) run once
 // per host sample; the ladder current and VCA bias current are interpolated between.
 #include "voice.h"
+#include "distortion.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -259,9 +260,10 @@ struct Voice::Impl {
 	double subHeld = 0;      // its band-limited output (one VCO sample delayed, as the saw)
 	bool subHigh = false;
 	double subOut = 0;       // this VCO sample's sub oscillator (sawStep)
-	// Sub oscillator amplitude for LEVEL low/mid/high: a quarter, a half and the whole of the
-	// saw's half swing.
-	static double subVolts(int level) { return level <= 0 ? 0.0 : (kSawTop - kSawBottom) / 2 * (level == 1 ? 0.25 : level == 2 ? 0.5 : 1.0); }
+	// Sub oscillator amplitude for LEVEL 0..1 of the saw's half swing.
+	static double subVolts(double level) { return (kSawTop - kSawBottom) / 2 * std::clamp(level, 0.0, 1.0); }
+
+	Distortion pedal; // Controls::distortion
 
 	// Muffler (Devil Fish/TD-3-MO): soft clipping of the VCA output, then a low-pass.
 	double muffler(double v, int mode)
@@ -407,6 +409,7 @@ struct Voice::Impl {
 	{
 		fs = internal;
 		h = 1 / fs;
+		pedal.prepare(internal);
 		// The VCO stays at 352.8/384 kHz whatever the internal rate: the square shaper's edges
 		// alias audibly below that (tbtest alias).
 		vcoRatio = fs < 150e3 ? 4 : 2;
@@ -1339,6 +1342,8 @@ void Voice::reset()
 		render(scratch.data(), int(scratch.size()));
 	m_inWarmup = false;
 	m_needsReset = false;
+	m_subSnap = true;
+	m_impl->pedal.reset();
 }
 
 void Voice::setLines(const CpuLines &lines, unsigned triggers)
@@ -1386,12 +1391,24 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 	const double slideTau = df ? (103.3e3 + 500e3 * k.slideTime) * 0.22e-6 : 22e-3;
 	const double slideStep = 1 - fastExp(-v.hv / slideTau);
 	const bool waveOff = df && k.waveOff;
-	v.subLevel = df ? v.subVolts(k.subOsc) : 0.0;
+	// The sub oscillator's level follows its knob over a few milliseconds (steps would click).
+	const double subTarget = df ? v.subVolts(k.subOsc) : 0.0;
+	const double subStep = 1 - fastExp(-1 / (2e-3 * m_hostRate));
+	if (m_subSnap && !m_inWarmup) {
+		v.subLevel = subTarget;
+		m_subSnap = false;
+	}
+	v.pedal.set(k.distortion, k.distDrive, k.distTone, k.distLevel);
 	const double odGain = df ? std::pow(66.6, k.overdrive) : 1.0;
 	const double fmK = df ? k.filterFM * k.filterFM * 0.8 : 0.0; // per volt of VCA output, natural log
 	const int muf = df ? k.muffler : 0;
 	const double fmA = 2 * kPi * 5.0 / v.fs; // Filter FM's AC coupling
 	for (int s = 0; s < n; ++s) {
+		if (v.subLevel != subTarget) {
+			v.subLevel += (subTarget - v.subLevel) * subStep;
+			if (std::fabs(v.subLevel - subTarget) < 1e-5)
+				v.subLevel = subTarget;
+		}
 		// Adaptive control rate: every host sample for m_fullMs after the CPU lines change
 		// (note start, accent, release: the gate conditioning, VCA and accent circuits move
 		// within milliseconds there), every other one to m_fastMs, then every m_ctlDiv-th, with
@@ -1448,7 +1465,9 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 				v.fmHp += fmA * (vca - v.fmHp);
 				v.fmSig = vca - v.fmHp;
 			}
-			const double o = v.outputStage(vca);
+			double o = v.outputStage(vca);
+			if (v.pedal.active())
+				o = v.pedal.step(o);
 			m_work[size_t(j)] = float(o / kFullScaleVolts);
 			if (j == m_factor - 1 && s1 != nullptr) {
 				s1[s] = float(osc);

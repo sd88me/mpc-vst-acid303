@@ -16,6 +16,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Their true option order and defaults are the ones in vst/params.json (docs/PLAN-2.0.md).
 MIRRORED = {"accent_sweep", "muffler"}
 
+# Controls 2.0 removed. Their parameters stay (number, options, default: old projects load) under this name.
+RETIRED = {"sub_osc": "(unused)", "sub_level": "(unused)", "vco": "(unused)"}
+
 
 def released():
     with open(os.path.join(ROOT, "tests/data/released-1.0.2.tsv")) as f:
@@ -53,7 +56,7 @@ def check():
 
     for old, new in zip(params, spec):
         key = old["key"]
-        expect(key + " name", new["name"], old["name"])
+        expect(key + " name", new["name"], RETIRED.get(key, old["name"]))
         expect(key + " unit", new.get("unit", ""), old["unit"])
         if "options" in new:
             n = len(new["options"])

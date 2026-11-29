@@ -34,7 +34,14 @@ struct Controls {
 	int sweepSpeed = 1;        // 0 fast, 1 normal (the 303's), 2 slow
 	int muffler = 0;           // 0 off, 1, 2: soft clipping of the VCA output
 	bool waveOff = false;      // TD-3-MO: VCO off (sub oscillator / self-oscillation only)
-	int subOsc = 0;            // TD-3-MO: sub oscillator (square, an octave down): 0 off, 1 low, 2 mid, 3 high
+	double subOsc = 0;         // TD-3-MO: sub oscillator (square, an octave down), its level: 0 off, 1 the saw's half swing
+	                           // (the TD-3-MO's LOW, MID and HIGH: 0.25, 0.5, 1)
+
+	// A DS-1 style distortion pedal on the output (distortion.h), independent of the Devil Fish; knobs as rotations.
+	bool distortion = false;
+	double distDrive = 0.5;
+	double distTone = 0.5;
+	double distLevel = 0.5;
 };
 
 // Unit-to-unit and calibration constants: the trimmers and the parts whose values the
@@ -154,6 +161,7 @@ private:
 	Decimator m_decimator;
 	std::vector<float> m_work;
 	std::unique_ptr<Impl> m_impl;
+	bool m_subSnap = true; // the first render after a reset starts the sub oscillator at its level
 };
 
 } // namespace tb303

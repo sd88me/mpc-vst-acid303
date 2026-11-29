@@ -108,8 +108,14 @@ struct Inst {
 		// the three-way switches' options run top to bottom as on the panel: 2, 1, 0 and HIGH, MID, LOW
 		c.accentSweep = 2 - opt("accent_sweep");
 		c.muffler = 2 - opt("muffler");
-		c.subOsc = opt("sub_osc") == 1 ? 3 - opt("sub_level") : 0;
-		c.waveOff = opt("vco") == 1;
+		c.subOsc = val("sub_volume") / 10; // 0: off
+		// "sub_osc" and "sub_level" (1.x's ON and HIGH / MID / LOW switches) and "vco" (its VCO off switch) are retired:
+		// still in the table, so that parameter numbers and old projects hold, but nothing reads them here (an old
+		// project's two sub switches set the knob when it loads). The VCO is always on.
+		c.distortion = opt("distortion") == 1;
+		c.distDrive = val("dist_drive") / 10;
+		c.distTone = val("dist_tone") / 10;
+		c.distLevel = val("dist_level") / 10;
 		for (auto &v : voices)
 			v.setControls(c);
 		sendLines();

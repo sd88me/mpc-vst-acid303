@@ -22,3 +22,8 @@ muffler
 sub_osc
 sub_level
 vco
+sub_volume
+distortion
+dist_drive
+dist_tone
+dist_level

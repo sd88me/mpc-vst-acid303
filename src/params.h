@@ -18,6 +18,7 @@ static const char *const OPTS_20[] = {"2", "1", "0"};
 static const char *const OPTS_21[] = {"OFF", "ON"};
 static const char *const OPTS_22[] = {"HIGH", "MID", "LOW"};
 static const char *const OPTS_23[] = {"ON", "OFF"};
+static const char *const OPTS_25[] = {"OFF", "ON"};
 
 static const param_t PARAMS[] = {
 	{"tune", "Tune", "ct", -700.0f, 700.0f, 0.5f, 0, 0},
@@ -41,12 +42,17 @@ static const param_t PARAMS[] = {
 	{"sweep_speed", "Sweep Speed", "", 0.0f, 0.0f, 0.5f, 3, OPTS_18},
 	{"accent_sweep", "Accent Sweep", "", 0.0f, 0.0f, 0.0f, 3, OPTS_19},
 	{"muffler", "Muffler", "", 0.0f, 0.0f, 1.0f, 3, OPTS_20},
-	{"sub_osc", "Sub Osc", "", 0.0f, 0.0f, 0.0f, 2, OPTS_21},
-	{"sub_level", "Sub Level", "", 0.0f, 0.0f, 0.5f, 3, OPTS_22},
-	{"vco", "VCO", "", 0.0f, 0.0f, 0.0f, 2, OPTS_23},
+	{"sub_osc", "(unused)", "", 0.0f, 0.0f, 0.0f, 2, OPTS_21},
+	{"sub_level", "(unused)", "", 0.0f, 0.0f, 0.5f, 3, OPTS_22},
+	{"vco", "(unused)", "", 0.0f, 0.0f, 0.0f, 2, OPTS_23},
+	{"sub_volume", "Sub Level", "", 0.0f, 10.0f, 0.0f, 0, 0},
+	{"distortion", "Distortion", "", 0.0f, 0.0f, 0.0f, 2, OPTS_25},
+	{"dist_drive", "Dist", "", 0.0f, 10.0f, 0.5f, 0, 0},
+	{"dist_tone", "Dist Tone", "", 0.0f, 10.0f, 0.5f, 0, 0},
+	{"dist_level", "Dist Level", "", 0.0f, 10.0f, 0.5f, 0, 0},
 };
 
-#define NPARAMS 24
+#define NPARAMS 29
 
 /* CC 20 + k sets parameter kCc20[k] */
 static const int kCc20[] = {1, 2, 3, 4, 5, 0, 6, 7, 8, 9};
