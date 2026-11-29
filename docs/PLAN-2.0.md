@@ -67,6 +67,15 @@ comes back as it was saved. For these two, `*.expect.tsv` shows the swapped valu
 Everything else sounds as 1.0.2: with the same input and 16-bit rounding the renders differ by 80 dB or more under
 the signal, on both CPUs.
 
+## Skin
+
+`tools/make_acid_skin.py` (printing, controls, previews), `tools/patina.py` (wear), `tools/blender/case.py` (the case,
+Cycles in Docker), `tools/skin_pages.py` (the two tabs and their Q-Link groups). Mock-ups: `docs/skin-preview/`.
+
+Direction (owner, 2026-11-29): the 1.0.2 layout and wordmarks on a real 303-like case: square corners, aged grey
+plastic with wear; the knobs exactly as 1.0.2 (they are drawn by `skin/make_skin.py` itself; so are the toggles and
+keycaps). No other maker's marks.
+
 ## Left for the release
 
 - Packaging: keep the 1.x file name and place (`acid303.so` at the folder root) so old `.xpl` presets stay valid,
@@ -79,3 +88,4 @@ the signal, on both CPUs.
 - 2026-11-29: phase 2, identity frozen; old-state test data from the released binaries.
 - 2026-11-29: phase 3, native front end; offline tests and the sound comparison pass; both CPUs build. Not yet run
   on a device. The skin is the builder's default pages.
+- 2026-11-29: phase 4, skin mock-ups; waiting for approval. The working skin (film strips, TUI.json) is not built yet.

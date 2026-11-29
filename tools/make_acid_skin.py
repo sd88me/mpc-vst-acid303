@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""The art library of the skin. For each tab it draws the printing (the 1.0.2 lettering and wordmark, skin/assets) and
+the case's wear (tools/patina.py) as textures, renders the case in Blender (tools/blender/case.py, Cycles, in Docker),
+and lays the controls on it: the 1.0.2 skin's own knobs, toggles and keycaps, drawn by its code (skin/make_skin.py).
+
+    python3 tools/make_acid_skin.py mock [--samples N] [--tab 303]     mock-ups of both tabs -> docs/skin-preview/
+    python3 tools/make_acid_skin.py mock --draft                       quick, noisy, for trying things
+    python3 tools/make_acid_skin.py mock --reuse                       the controls again, on the last case renders
+
+Needs Pillow and numpy here, and the Blender image (tools/blender/Dockerfile; BLENDER_IMAGE names it)."""
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import types
+
+from PIL import Image, ImageDraw, ImageFont
+
+import patina
+import skin_pages
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(ROOT, "skin"))
+import make_skin as v1      # noqa: E402  the 1.0.2 skin: its knob_sprite, knob_shadow, bat_sprite and keycap_sprite
+ASSETS = os.path.join(ROOT, "skin", "assets")
+BUILD = os.path.join(ROOT, "build", "skin")
+IMAGE = os.environ.get("BLENDER_IMAGE", "analogspice-blender")
+W, H = 1280, 628
+TS = 4                      # the print texture's pixels per screen pixel
+SWEEP = 300                 # a pot's travel in degrees (-150 .. +150)
+LABEL_FONT = "Univers_53_Extended_Regular.otf"
+LOGO_FONT = "Earth_Normal.ttf"
+WIDE = 0.78                 # Univers Extended runs wide: sizes are given for a semi-condensed face
+_fonts = {}
+
+
+def font(size, logo=False):
+    key = (size, logo)
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(os.path.join(ASSETS, LOGO_FONT if logo else LABEL_FONT),
+                                         int(round(size * (1 if logo else WIDE) * TS)))
+    return _fonts[key]
+
+
+def polar(cx, cy, r, deg):
+    a = math.radians(deg)
+    return cx + r * math.sin(a), cy - r * math.cos(a)
+
+
+class Page:
+    """One tab: `ink` is everything printed on the metal (alpha = covered), the lists are what the scene models."""
+
+    INK = (22, 22, 23)
+    DIM = (52, 52, 54)
+    PLATE = (18, 18, 19)            # the black section titles, reversed out
+    PLATE_TEXT = (216, 217, 212)
+
+    def __init__(self, name, values):
+        self.name = name
+        self.values = values
+        self.ink = Image.new("RGBA", (W * TS, H * TS), (0, 0, 0, 0))
+        self.draw = ImageDraw.Draw(self.ink)
+        self.scene = {"size": [W, H], "wells": [], "seams": [108], "knobs": [], "switches": [], "keys": [],
+                      "plates": [], "face": [10, 9, 1270, 602]}
+        self.groups = []
+
+    # ---- printing ----------------------------------------------------------------------------------------------------
+    def text(self, x, y, s, size=17, weight="SemiBold", fill=None, anchor="mm"):
+        fill = (fill or self.INK) + (255,)
+        stroke = {"Medium": 0, "SemiBold": int(0.35 * TS), "Bold": int(0.7 * TS)}[weight]
+        self.draw.text((x * TS, y * TS), s, font=font(size), fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=fill)
+
+    def wordmark(self, x, y, name, size):
+        """Earth Normal has no dash: the name's two halves set apart, the dash drawn between them at the letters' weight."""
+        f = font(size, True)
+        fill = self.INK + (255,)
+        self.draw.text((x * TS, y * TS), name[0], font=f, fill=fill, anchor="lm")
+        x += f.getlength(name[0]) / TS + 8
+        self.draw.rectangle((x * TS, (y - 5.5) * TS, (x + 22) * TS, (y + 1.5) * TS), fill=fill)
+        self.draw.text(((x + 30) * TS, y * TS), name[1], font=f, fill=fill, anchor="lm")
+
+    def line(self, x0, y0, x1, y1, w=2.0, fill=None):
+        self.draw.line([(x0 * TS, y0 * TS), (x1 * TS, y1 * TS)], fill=(fill or self.INK) + (255,), width=int(round(w * TS)))
+
+    def ticks(self, cx, cy, r, n=11):
+        for i in range(n):
+            a = -SWEEP / 2 + SWEEP * i / (n - 1)
+            long = i in (0, (n - 1) // 2, n - 1)
+            x0, y0 = polar(cx, cy, r + 6, a)
+            x1, y1 = polar(cx, cy, r + 6 + (12 if long else 8), a)
+            self.line(x0, y0, x1, y1, 2.6 if long else 2.0)
+
+    def saw_icon(self, x, y, s=9):
+        self.draw.line([((x - s) * TS, (y + s * 0.6) * TS), ((x + s) * TS, (y - s * 0.6) * TS), ((x + s) * TS, (y + s * 0.6) * TS)],
+                       fill=self.INK + (255,), width=int(2.2 * TS), joint="curve")
+
+    def square_icon(self, x, y, s=9):
+        p = [(x - s, y + s * 0.6), (x - s, y - s * 0.6), (x, y - s * 0.6), (x, y + s * 0.6), (x + s, y + s * 0.6), (x + s, y - s * 0.6)]
+        self.draw.line([(a * TS, b * TS) for a, b in p], fill=self.INK + (255,), width=int(2.2 * TS), joint="curve")
+
+    def end_labels(self, cx, cy, r, lo, hi):
+        x0, y0 = polar(cx, cy, r + 28, -150)
+        x1, y1 = polar(cx, cy, r + 28, 150)
+        self.text(x0 - 6, y0 + 2, lo, 14)
+        self.text(x1 + 6, y1 + 2, hi, 14)
+
+    # ---- the box's features and its parts ----------------------------------------------------------------------------
+    def well(self, x0, y0, x1, y1):
+        self.scene["wells"].append([x0, y0, x1, y1, 1.0])
+        self.draw.rectangle([(x0 + 5) * TS, (y0 + 5) * TS, (x1 - 5) * TS, (y1 - 4) * TS], outline=self.INK + (255,),
+                            width=int(1.1 * TS))
+
+    def header(self, cx, cy, w, label, h=28):
+        self.scene["plates"].append([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2])
+        self.draw.rectangle([(cx - w / 2) * TS, (cy - h / 2) * TS, (cx + w / 2) * TS, (cy + h / 2) * TS], fill=self.PLATE + (255,))
+        self.text(cx, cy + 1, label, 19, "Bold", self.PLATE_TEXT)
+
+    def knob(self, key, cx, cy, r, name=None, name_dy=None):
+        self.ticks(cx, cy, r)
+        if name:
+            self.text(cx, cy - r - 34 if name_dy is None else cy + name_dy, name, 18)
+        angle = -SWEEP / 2 + SWEEP * int(round(self.values[key] * (v1.FRAMES - 1))) / (v1.FRAMES - 1)   # a film-strip frame
+        self.scene["knobs"].append({"key": key, "x": cx, "y": cy, "r": r, "angle": angle})
+
+    def switch(self, key, cx, cy, n, labels=None, label_dx=34, name=None, name_dy=-78, label_side="r"):
+        if labels:
+            ys = [cy - 30, cy, cy + 30] if n == 3 else [cy - 26, cy + 26]
+            for y, s in zip(ys, labels):
+                x = cx + label_dx if label_side == "r" else cx - label_dx
+                self.text(x, y, s, 15, anchor="lm" if label_side == "r" else "rm")
+        if name:
+            for i, ln in enumerate(name.split("\n")[::-1]):
+                self.text(cx, cy + name_dy - i * 19, ln, 17)
+        position = int(round(self.values[key] * (n - 1)))
+        self.scene["switches"].append({"key": key, "x": cx, "y": cy, "n": n, "position": position})
+
+    def key(self, key, cx, cy, label, w=104, h=40):
+        self.scene["keys"].append({"key": key, "x": cx, "y": cy, "w": w, "h": h, "label": label, "on": self.values[key] >= 0.5})
+
+    def qlinks(self, *groups):
+        """Each group: (its parameter keys, its frame)."""
+        self.groups = [(list(keys), list(frame)) for keys, frame in groups]
+
+
+def defaults():
+    with open(os.path.join(ROOT, "vst/params.json")) as f:
+        out = {}
+        for p in json.load(f)["params"]:
+            if "options" in p:
+                out[p["key"]] = p["options"].index(p["default"]) / (len(p["options"]) - 1)
+            else:
+                out[p["key"]] = (p["default"] - p["min"]) / (p["max"] - p["min"])
+    return out
+
+
+def blender(args):
+    cmd = ["docker", "run", "--rm", "-u", "%d:%d" % (os.getuid(), os.getgid()), "-e", "HOME=/tmp",
+           "-v", ROOT + ":/w", IMAGE, "blender", "-b", "--factory-startup", "--python-exit-code", "1",
+           "-P", "/w/tools/blender/case.py", "--"] + args
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("Blender failed:\n" + r.stdout[-6000:] + r.stderr[-3000:])
+    for line in r.stdout.splitlines():
+        if line.startswith("case:"):
+            print(line)
+
+
+def place(canvas, sprite, x, y):
+    """A control sprite centred on screen point (x, y) of the 2x canvas."""
+    canvas.alpha_composite(sprite, (int(round(x * v1.SS - sprite.width / 2)), int(round(y * v1.SS - sprite.height / 2))))
+
+
+def add_controls(canvas, scene):
+    """The 1.0.2 controls, exactly as that skin drew them, in the positions the scene holds."""
+    tab = types.SimpleNamespace(hi=canvas)
+    for k in scene["knobs"]:
+        v1.knob_shadow(tab, k["x"], k["y"], k["r"])
+        place(canvas, v1.knob_sprite(k["r"], k["angle"]), k["x"], k["y"])
+    for s in scene["switches"]:
+        positions = ["up", "down"] if s["n"] == 2 else ["up", "mid", "down"]
+        place(canvas, v1.bat_sprite(positions[s["position"]]), s["x"], s["y"])
+    for k in scene["keys"]:
+        place(canvas, v1.keycap_sprite(k["on"], k["w"], k["h"], k["label"]), k["x"], k["y"])
+
+
+def case(name, page, samples):
+    """The aged, printed case of one tab, rendered at 2x."""
+    slug = name.lower().replace(" ", "-")
+    os.makedirs(BUILD, exist_ok=True)
+    patina.age_print(page.ink, page.scene).save(os.path.join(BUILD, slug + "-ink.png"))
+    patina.grime(page.scene).save(os.path.join(BUILD, slug + "-grime.png"))
+    patina.wear(page.scene).save(os.path.join(BUILD, slug + "-wear.png"))
+    with open(os.path.join(BUILD, slug + ".json"), "w") as f:
+        json.dump(page.scene, f)
+    files = ["/w/build/skin/%s%s" % (slug, s) for s in (".json", "-ink.png", "-grime.png", "-wear.png", "-case.png")]
+    blender(files + [str(samples), str(v1.SS)])
+    return Image.open(os.path.join(BUILD, slug + "-case.png")).convert("RGBA")
+
+
+def mock(opt):
+    # the states worth seeing: the Devil Fish on (its key lit), the other keys off
+    values = defaults()
+    values["devil_fish"] = 1.0
+    previews = os.path.join(ROOT, "docs", "skin-preview")
+    os.makedirs(previews, exist_ok=True)
+    for name, draw in skin_pages.TABS:
+        if opt.tab and name != opt.tab:
+            continue
+        slug = name.lower().replace(" ", "-")
+        page = Page(name, values)
+        draw(page)
+        rendered = os.path.join(BUILD, slug + "-case.png")
+        if opt.reuse and os.path.exists(rendered):      # lay the controls on the case already rendered
+            canvas = Image.open(rendered).convert("RGBA")
+        else:
+            canvas = case(name, page, opt.samples or (16 if opt.draft else 96))
+        add_controls(canvas, page.scene)
+        im = canvas.convert("RGB").resize((W, H), Image.LANCZOS)
+        out = os.path.join(previews, "mock-%s.png" % slug)
+        im.save(out, optimize=True)
+        # the same with the Q-Link groups outlined
+        d = ImageDraw.Draw(im)
+        for i, (x0, y0, x1, y1) in enumerate(frame for _, frame in page.groups):
+            d.rectangle((x0, y0, x1, y1), outline=(0, 190, 255), width=3)
+            d.rectangle((x0, y0, x0 + 24, y0 + 20), fill=(0, 190, 255))
+            d.text((x0 + 12, y0 + 10), str(i + 1), font=ImageFont.truetype(os.path.join(ASSETS, LABEL_FONT), 15), fill=(0, 0, 0), anchor="mm")
+        im.save(os.path.join(previews, "mock-%s-qlinks.png" % slug), optimize=True)
+        print(out)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["mock"])
+    ap.add_argument("--samples", type=int)
+    ap.add_argument("--tab")
+    ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--reuse", action="store_true", help="keep the case renders in build/skin: only redraw the controls")
+    mock(ap.parse_args())
