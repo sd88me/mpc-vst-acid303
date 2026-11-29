@@ -6,7 +6,8 @@ Branch `rev-sdk`, started from 1.0.2 (tag `acid303-vst-v1.0.2`).
 ## Frozen from the released 1.0.2
 
 - Name `Acid-303`, maker `sd88me`, uid `A303` (`0x41333033`), instrument, no inputs, stereo out, no programs.
-- 24 parameters in the order of `vst/params.lock`. The index is the VST parameter number. New ones are only appended.
+- 24 parameters in the order of `vst/params.lock`. The index is the VST parameter number. New ones are only appended
+  (2.0 appends five, below, for 29 in all).
 - `tests/data/released-1.0.2.tsv` holds what the released binary itself reports. `tools/check_identity.py` holds
   `plugin.json`, `vst/params.lock` and `vst/params.json` to it.
 - Two parameters share the name `Accent` (`accent`, `accent_hold`), as released.
@@ -33,6 +34,30 @@ Their option labels are `2`, `1`, `0`, top to bottom. 1.0.2 read a digit label b
 
 The saved labels themselves are the positions at the time of the save. **2.0 reads them as labels**, so a project
 comes back as it was saved. For these two, `*.expect.tsv` shows the swapped values and the tests use the chunk.
+
+## Controls changed in 2.0 (owner, 2026-11-30)
+
+| # | key | 2.0 |
+|---|---|---|
+| 21 | `sub_osc` | retired, shown as `(unused)` |
+| 22 | `sub_level` | retired, shown as `(unused)` |
+| 23 | `vco` | retired, shown as `(unused)`; the VCO is always on |
+| 24 | `sub_volume` | new, `Sub Level` 0-10: 0 is off; 2.5, 5 and 10 are 1.x's LOW, MID and HIGH. Default 0 |
+| 25 | `distortion` | new, OFF / ON. Default OFF |
+| 26-28 | `dist_drive`, `dist_tone`, `dist_level` | new, 0-10, default 5 |
+
+Loading an old state: the sub knob takes what `sub_osc` and `sub_level` said, and the distortion is off. A project
+saved with **VCO OFF now plays with the VCO on**. Automation or controller mappings on the three retired parameters
+do nothing. The sub oscillator is still part of the Devil Fish (silent with it off).
+
+### Distortion
+
+`src/lemus/distortion.h`: a DS-1 style pedal, modelled stage by stage (booster, op-amp gain, diode clipper, TONE
+network, LEVEL), on the voice's output at its internal rate (2x / 4x), before the decimator. It works with the Devil
+Fish on or off and follows the 303's VOLUME, like a pedal on the output jack. The line level is brought down to a
+guitar's at its input, so DIST has a range (crunch to full). At DIST and LEVEL 5 it is about as loud as off. Off, it is
+not run. Measured offline: about 9 % (ECO) to 14 % (HQ) more render time on x86; the worst alias found with sine input
+was -40 dB (ECO, 2 kHz, DIST full), -58 dB in HQ. Not yet heard or measured on a device.
 
 ## Released behaviour the front end keeps
 
@@ -64,6 +89,8 @@ comes back as it was saved. For these two, `*.expect.tsv` shows the swapped valu
 - Float output (1.0.2 rounded to 16 bits); any host sample rate (1.0.2 assumed 44.1 kHz).
 - Resume and a state load release held notes.
 
+- The control changes above.
+
 Everything else sounds as 1.0.2: with the same input and 16-bit rounding the renders differ by 80 dB or more under
 the signal, on both CPUs.
 
@@ -72,15 +99,20 @@ the signal, on both CPUs.
 `tools/make_acid_skin.py` (printing, controls, previews), `tools/patina.py` (wear), `tools/blender/case.py` (the case,
 Cycles in Docker), `tools/skin_pages.py` (the two tabs and their Q-Link groups). Mock-ups: `docs/skin-preview/`.
 
-Direction (owner, 2026-11-29): the 1.0.2 layout and wordmarks on a real 303-like case: square corners, aged grey
-plastic with wear; the knobs exactly as 1.0.2 (they are drawn by `skin/make_skin.py` itself; so are the toggles and
-keycaps). No other maker's marks.
+Direction (owner): the 1.0.2 layout and wordmarks on a real 303-like case: square corners, aged grey plastic with
+wear; the knobs and keycaps exactly as 1.0.2 (drawn by `skin/make_skin.py` itself); Model-72's toggle switch
+(`skin/assets/TOGGLES.md`). No other maker's marks.
+
+Layout changes (owner, 2026-11-30): VOLUME and the DEVIL FISH key swapped places; the second tab has no DEVIL FISH
+key; the sub oscillator is one knob; the second tab carries the distortion.
 
 ## Left for the release
 
 - Packaging: keep the 1.x file name and place (`acid303.so` at the folder root) so old `.xpl` presets stay valid,
   ship `Presets/0000-Default.xpl`, replace the 1.x release workflow, README for both device families.
 - CPU is not measured on a device yet.
+- README: the 1.x text still describes the sub oscillator switches and VCO OFF, and not the distortion.
+- Third-party notices: the toggle pictures are GPL-3.0-or-later (CA-72); the plugin builder's framework is MIT.
 
 ## Status
 
@@ -89,3 +121,5 @@ keycaps). No other maker's marks.
 - 2026-11-29: phase 3, native front end; offline tests and the sound comparison pass; both CPUs build. Not yet run
   on a device. The skin is the builder's default pages.
 - 2026-11-29: phase 4, skin mock-ups; waiting for approval. The working skin (film strips, TUI.json) is not built yet.
+- 2026-11-30: owner's changes to the controls and skin: sub oscillator knob, VCO OFF removed, distortion, new switches
+  and layout. Offline tests and the sound comparison pass. Mock-ups waiting for approval.

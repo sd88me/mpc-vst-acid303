@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The art library of the skin. For each tab it draws the printing (the 1.0.2 lettering and wordmark, skin/assets) and
 the case's wear (tools/patina.py) as textures, renders the case in Blender (tools/blender/case.py, Cycles, in Docker),
-and lays the controls on it: the 1.0.2 skin's own knobs, toggles and keycaps, drawn by its code (skin/make_skin.py).
+and lays the controls on it: the 1.0.2 skin's own knobs and keycaps, drawn by its code (skin/make_skin.py), and
+Model-72's toggle switch (skin/assets/toggle-*.png).
 
     python3 tools/make_acid_skin.py mock [--samples N] [--tab 303]     mock-ups of both tabs -> docs/skin-preview/
     python3 tools/make_acid_skin.py mock --draft                       quick, noisy, for trying things
@@ -30,6 +31,7 @@ IMAGE = os.environ.get("BLENDER_IMAGE", "analogspice-blender")
 W, H = 1280, 628
 TS = 4                      # the print texture's pixels per screen pixel
 SWEEP = 300                 # a pot's travel in degrees (-150 .. +150)
+TOGGLE_W = 52               # the toggle's hex nut on screen
 LABEL_FONT = "Univers_53_Extended_Regular.otf"
 LOGO_FONT = "Earth_Normal.ttf"
 WIDE = 0.78                 # Univers Extended runs wide: sizes are given for a semi-condensed face
@@ -172,15 +174,31 @@ def place(canvas, sprite, x, y):
     canvas.alpha_composite(sprite, (int(round(x * v1.SS - sprite.width / 2)), int(round(y * v1.SS - sprite.height / 2))))
 
 
+def toggle_sprite(pos):
+    """Model-72's toggle at its drawn size: the pictures share one canvas with the nut at its centre."""
+    im = Image.open(os.path.join(ASSETS, "toggle-%s.png" % pos)).convert("RGBA")
+    return im.resize((TOGGLE_W * v1.SS, round(im.height * TOGGLE_W * v1.SS / im.width)), Image.LANCZOS)
+
+
+def toggle_shadow(canvas, cx, cy):
+    """As the knobs': a soft shadow cast down-right and a tight contact one."""
+    r = TOGGLE_W / 2 - 1
+    box = ((cx - r) * v1.SS, (cy - r) * v1.SS, (cx + r) * v1.SS, (cy + r) * v1.SS)
+    canvas.alpha_composite(v1.soft_shadow(canvas.size, box, 5, 130, (4, 6)))
+    canvas.alpha_composite(v1.soft_shadow(canvas.size, box, 2, 150, (1, 2)))
+
+
 def add_controls(canvas, scene):
-    """The 1.0.2 controls, exactly as that skin drew them, in the positions the scene holds."""
+    """The controls in the positions the scene holds: 1.0.2's knobs and keycaps as that skin drew them, Model-72's
+    toggle."""
     tab = types.SimpleNamespace(hi=canvas)
     for k in scene["knobs"]:
         v1.knob_shadow(tab, k["x"], k["y"], k["r"])
         place(canvas, v1.knob_sprite(k["r"], k["angle"]), k["x"], k["y"])
     for s in scene["switches"]:
         positions = ["up", "down"] if s["n"] == 2 else ["up", "mid", "down"]
-        place(canvas, v1.bat_sprite(positions[s["position"]]), s["x"], s["y"])
+        toggle_shadow(canvas, s["x"], s["y"])
+        place(canvas, toggle_sprite(positions[s["position"]]), s["x"], s["y"])
     for k in scene["keys"]:
         place(canvas, v1.keycap_sprite(k["on"], k["w"], k["h"], k["label"]), k["x"], k["y"])
 
@@ -200,9 +218,9 @@ def case(name, page, samples):
 
 
 def mock(opt):
-    # the states worth seeing: the Devil Fish on (its key lit), the other keys off
+    # the states worth seeing: the Devil Fish and the distortion on (their keys lit), the other keys off
     values = defaults()
-    values["devil_fish"] = 1.0
+    values["devil_fish"] = values["distortion"] = 1.0
     previews = os.path.join(ROOT, "docs", "skin-preview")
     os.makedirs(previews, exist_ok=True)
     for name, draw in skin_pages.TABS:
