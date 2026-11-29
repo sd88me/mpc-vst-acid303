@@ -43,7 +43,39 @@ comes back as it was saved. For these two, `*.expect.tsv` shows the swapped valu
 - QUALITY AUTO is ECO on 32-bit ARM and HQ on 64-bit ARM.
 - Value text: no decimals for TUNE (unit `ct`), one decimal for the 0-10 knobs.
 
+## Layout, build and tests
+
+- `src/Acid303Plugin.cpp` is the front end. It includes the engine (`vst/engine.cpp`, shared with the 1.x wrapper
+  build) and drives it directly; `src/lemus_*.cpp` compile the voice. `tools/gen_params.py` writes `src/params.h`
+  from `vst/params.json` after the identity check.
+- `./build.sh` (or `beta`) builds both CPUs into `build/folder/`. It uses the plugin builder's framework, exports map
+  and validator with its zig compiler, but calls zig itself: the voice needs `-O3 -ffast-math`, which `build.py`
+  cannot pass. arm32 links against glibc 2.29.
+- `./build.sh test`: `tests/host_test.cpp` under ASan/UBSan and its two-thread part under TSan, then the host
+  simulator. `tests/compare_release.sh` renders the same sequences on the released binary and on the port, both CPUs,
+  under ARM emulation.
+
+## Differences from 1.0.2
+
+- A note that starts as the previous one ends gets its attack. In 1.0.2 the two reached the voice as one unbroken
+  gate and the second note played on at the decayed level (reproduced on the released binary).
+- MIDI is applied at its sample position (1.0.2: at the start of the block).
+- ACCENT SWEEP and MUFFLER read back and load correctly (see above).
+- Float output (1.0.2 rounded to 16 bits); any host sample rate (1.0.2 assumed 44.1 kHz).
+- Resume and a state load release held notes.
+
+Everything else sounds as 1.0.2: with the same input and 16-bit rounding the renders differ by 80 dB or more under
+the signal, on both CPUs.
+
+## Left for the release
+
+- Packaging: keep the 1.x file name and place (`acid303.so` at the folder root) so old `.xpl` presets stay valid,
+  ship `Presets/0000-Default.xpl`, replace the 1.x release workflow, README for both device families.
+- CPU is not measured on a device yet.
+
 ## Status
 
 - 2026-11-29: phase 1, release checked (build route, parameter table, state).
 - 2026-11-29: phase 2, identity frozen; old-state test data from the released binaries.
+- 2026-11-29: phase 3, native front end; offline tests and the sound comparison pass; both CPUs build. Not yet run
+  on a device. The skin is the builder's default pages.

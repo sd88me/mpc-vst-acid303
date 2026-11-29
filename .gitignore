@@ -5,3 +5,4 @@ vst/build/
 vst/build/
 skin/__pycache__/
 build/
+__pycache__/

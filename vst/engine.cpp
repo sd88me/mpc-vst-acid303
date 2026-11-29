@@ -5,7 +5,10 @@
  * pot rotations on every change. MIDI follows the TB-303's own software, the TB-03 and the TD-3 (and Open303):
  * velocity 100 or more is an accent, a note that starts while another is held slides to it without a new gate,
  * and releasing the newest of several held notes slides back to the one before. CC65 (portamento, as the Acid
- * sequencer sends with its slides) also makes a note that starts while the gate is still up slide. */
+ * sequencer sends with its slides) also makes a note that starts while the gate is still up slide.
+ *
+ * The native front end (src/Acid303Plugin.cpp) #includes this file and drives Inst directly: parameter values in
+ * vals[] + apply(), MIDI through midi(), float output from renderMono() at the host's sample rate. */
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -41,12 +44,13 @@ struct Inst {
 	tb303::Voice *voice = &voices[1];
 	float vals[NPARAMS];
 
-	// The voice sleeps (renders zeros) once its gate has been off and it has been silent for kSleepBlocks: it is a
-	// full circuit simulation even when idle. A note, or any control change, wakes it.
-	static constexpr float kSilence = 1e-6f;                // -120 dB
-	static constexpr int kSleepBlocks = 44100 / 128 / 2;    // 0.5 s: past the longest tail
+	// The voice sleeps (renders zeros) once its gate has been off and it has been silent for half a second (past the
+	// longest tail): it is a full circuit simulation even when idle. A note, or any control change, wakes it.
+	static constexpr float kSilence = 1e-6f; // -120 dB
+	int hostRate = kHostRate;
 	bool asleep = false;
-	int quietBlocks = 0;
+	int quietFrames = 0;
+	int sleepFrames() const { return hostRate / 128 / 2 * 128; }
 
 	// MIDI to the CPU lines (tb303::MidiDriver's rules, fixed storage: nothing allocates on the audio thread)
 	tb303::CpuLines lines;
@@ -118,7 +122,35 @@ struct Inst {
 		for (auto &v : voices)
 			v.setLines(l, triggers);
 		asleep = false;
-		quietBlocks = 0;
+		quietFrames = 0;
+	}
+
+	// Another sample rate: both voices are prepared again (0.6 s of warm-up each: never on the audio thread).
+	void setHostRate(int rate)
+	{
+		if (rate == hostRate || rate < 8000)
+			return;
+		hostRate = rate;
+		for (auto &v : voices)
+			v.prepare(rate);
+		apply();
+	}
+
+	// n frames (any number) of the voice, in -1..1; zeros while it sleeps.
+	void renderMono(float *out, int n)
+	{
+		if (asleep) {
+			std::fill(out, out + n, 0.0f);
+			return;
+		}
+		voice->render(out, n);
+		float peak = 0;
+		for (int i = 0; i < n; ++i) {
+			peak = std::max(peak, std::fabs(out[i]));
+			out[i] = std::clamp(out[i], -1.0f, 1.0f);
+		}
+		quietFrames = (peak < kSilence && !lines.gate) ? quietFrames + n : 0;
+		asleep = quietFrames >= sleepFrames();
 	}
 
 	void noteOn(int note, int vel)
@@ -280,18 +312,9 @@ void render(void *e, int16_t *out, int frames)
 		~Ftz() { asm volatile("msr fpcr, %0" : : "r"(saved)); }
 	} ftz;
 #endif
-	if (t.asleep) {
-		memset(out, 0, sizeof(int16_t) * 2 * size_t(frames));
-		return;
-	}
-	t.voice->render(t.mono, frames);
-	float peak = 0;
-	for (int i = 0; i < frames; ++i)
-		peak = std::max(peak, std::fabs(t.mono[i]));
-	t.quietBlocks = (peak < Inst::kSilence && !t.lines.gate) ? t.quietBlocks + 1 : 0;
-	t.asleep = t.quietBlocks >= Inst::kSleepBlocks;
+	t.renderMono(t.mono, frames);
 	for (int i = 0; i < frames; ++i) {
-		const float s = std::clamp(t.mono[i], -1.0f, 1.0f) * 32767.0f;
+		const float s = t.mono[i] * 32767.0f;
 		out[2 * i] = out[2 * i + 1] = int16_t(std::lrint(s));
 	}
 }
