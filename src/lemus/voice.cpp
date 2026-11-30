@@ -1382,7 +1382,12 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 	const Controls &k = m_controls;
 	// TUNING: 50k B pot; the expo sees a fraction of its wiper (§3.2).
 	v.tuneOct = (taperB(k.tuning) - 0.5) * 2 * v.cal.tuningRangeCents / 1200;
+	// With the distortion on, VOLUME is still the master: the pedal is fed at the level VOLUME 7 would give, and its output
+	// scaled by what the pot's setting is of that (distortion.h). Off, the pot is only where it is in the circuit.
+	v.setVolume(0.7);
+	const double volRef = v.volShare;
 	v.setVolume(k.volume);
+	const double master = v.volShare / volRef;
 	const bool square = k.square;
 	const bool df = k.devilFish;
 	v.df = df;
@@ -1467,7 +1472,7 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 			}
 			double o = v.outputStage(vca);
 			if (v.pedal.active())
-				o = v.pedal.step(o);
+				o = v.pedal.step(o, master);
 			m_work[size_t(j)] = float(o / kFullScaleVolts);
 			if (j == m_factor - 1 && s1 != nullptr) {
 				s1[s] = float(osc);

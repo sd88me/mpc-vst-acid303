@@ -427,6 +427,21 @@ static void testNewControls()
     CHECK(loud > 0.5 && loud < 2.0, "LEVEL at the middle is about the clean loudness (%g x)", loud);
     CHECK(rms(run({{"distortion", 1.f}, {"dist_level", 0.f}}), 4410, 22050) < 1e-6, "LEVEL 0 is silent");
     CHECK(rms(run({{"distortion", 1.f}, {"dist_level", 1.f}}), 441, 22050) > 1.5 * rms(on, 441, 22050), "LEVEL up is louder");
+    {
+        // VOLUME is the master: with the distortion on it scales the sound and leaves its shape alone
+        const auto low = run({{"distortion", 1.f}, {"volume", .35f}}), high = run({{"distortion", 1.f}, {"volume", 1.f}});
+        for (const auto* x : {&low, &high})
+        {
+            double ab = 0, bb = 0;
+            for (size_t i = 441; i < on.size(); i++) { ab += (double)(*x)[i] * on[i]; bb += (double)on[i] * on[i]; }
+            const float g = (float)(ab / bb);
+            std::vector<float> scaled(on.size());
+            for (size_t i = 0; i < on.size(); i++) scaled[i] = g * on[i];
+            CHECK((x == &low ? g < 0.7f : g > 1.2f), "VOLUME sets the loudness with the distortion on (%g x)", g);
+            CHECK(differ(*x, scaled) < 0.08, "and the distortion stays the same (difference %g)", differ(*x, scaled));
+        }
+        CHECK(rms(run({{"distortion", 1.f}, {"volume", 0.f}}), 4410, 22050) < 2e-5, "VOLUME at 0 is silent");
+    }
     CHECK(differ(on, run({{"distortion", 1.f}, {"dist_drive", 1.f}})) > 0.05, "DIST changes the sound");
     CHECK(differ(on, run({{"distortion", 1.f}, {"dist_tone", 1.f}})) > 0.2, "TONE changes the sound");
     for (float q : {0.f, 1.f})   // HQ (4x) and ECO (2x), everything up

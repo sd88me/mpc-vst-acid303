@@ -54,7 +54,8 @@ do nothing. The sub oscillator is still part of the Devil Fish (silent with it o
 
 `src/lemus/distortion.h`: a DS-1 style pedal, modelled stage by stage (booster, op-amp gain, diode clipper, TONE
 network, LEVEL), on the voice's output at its internal rate (2x / 4x), before the decimator. It works with the Devil
-Fish on or off and follows the 303's VOLUME, like a pedal on the output jack. The line level is brought down to a
+Fish on or off. VOLUME stays the master (owner, 2026-11-30): the pedal is fed as at VOLUME 7 and its output scaled by
+the pot's setting, so VOLUME changes loudness only; LEVEL sets the distorted sound's loudness against the clean one. The line level is brought down to a
 guitar's at its input, so DIST has a range (crunch to full). At DIST and LEVEL 5 it is about as loud as off. Off, it is
 not run. Measured offline: about 9 % (ECO) to 14 % (HQ) more render time on x86; the worst alias found with sine input
 was -40 dB (ECO, 2 kHz, DIST full), -58 dB in HQ. Not yet heard or measured on a device.
@@ -106,8 +107,10 @@ Direction (owner): the 1.0.2 layout and wordmarks on a real 303-like case: squar
 wear; the knobs and keycaps exactly as 1.0.2 (drawn by `skin/make_skin.py` itself); Model-72's toggle switch
 (`skin/assets/TOGGLES.md`). No other maker's marks.
 
-Layout changes (owner, 2026-11-30): VOLUME and the DEVIL FISH key swapped places; the second tab has no DEVIL FISH
-key; the sub oscillator is one knob; the second tab carries the distortion.
+Layout (owner, 2026-11-30). 303 tab: CUTOFF, RESONANCE, ENV MOD, DECAY (Q-Link bank 1); ACCENT, TUNE, VOLUME
+(bank 2); the distortion (bank 3); WAVE, ACCENT HOLD, QUALITY (bank 4). Devil Fish tab: its six knobs and the sub
+oscillator as before, then SLIDE TIME and the three switches, and the DEVIL FISH key with a second VOLUME knob (bank 4).
+VOLUME is one parameter shown on both tabs.
 
 ## Left for the release
 

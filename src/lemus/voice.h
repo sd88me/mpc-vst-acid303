@@ -37,7 +37,8 @@ struct Controls {
 	double subOsc = 0;         // TD-3-MO: sub oscillator (square, an octave down), its level: 0 off, 1 the saw's half swing
 	                           // (the TD-3-MO's LOW, MID and HIGH: 0.25, 0.5, 1)
 
-	// A DS-1 style distortion pedal on the output (distortion.h), independent of the Devil Fish; knobs as rotations.
+	// A DS-1 style distortion on the output (distortion.h), independent of the Devil Fish, with VOLUME still the master;
+	// knobs as rotations.
 	bool distortion = false;
 	double distDrive = 0.5;
 	double distTone = 0.5;

@@ -1,6 +1,6 @@
 #pragma once
 
-// A distortion pedal on the 303's output jack, modelled stage by stage on the Boss DS-1's long-published circuit:
+// A distortion pedal on the 303's output, ahead of its VOLUME as far as the sound goes (see step()), modelled stage by stage on the Boss DS-1's long-published circuit:
 //
 //   input (the 303's line level brought down to a guitar's, so DIST has its range) -> one-transistor booster (about +35 dB, lopsided clipping) -> op-amp gain stage
 //   (1 + DIST x 100k / 4.7k, which only lifts what is above 72 Hz, and rolls off above 16 kHz at full) -> 2.2k into two
@@ -76,14 +76,17 @@ public:
 
 	bool active() const { return m_on || m_mix > 0; }
 
-	// One sample at the internal rate: volts at the 303's output in, volts out.
-	double step(double in)
+	// One sample at the internal rate: volts at the 303's output in, volts out. master: how loud the 303's VOLUME is set,
+	// relative to the level the pedal is meant to be fed (VOLUME 7). The pedal takes the signal without it and gets it
+	// back after, so VOLUME turns the whole sound up and down without changing the distortion.
+	double step(double in, double master = 1)
 	{
 		if ((++m_count & 31) == 0)
 			follow();
 		m_level += aSmooth * (m_levelTo - m_level);
 
-		double x = kInput * (in - (lpIn += aIn * (in - lpIn)));
+		const double fed = in / std::max(master, 1e-6);
+		double x = kInput * (fed - (lpIn += aIn * (fed - lpIn)));
 		// booster: high-passed, then clipped sooner upward than downward
 		x -= (lpBoost += aBoost * (x - lpBoost));
 		x *= kBoost;
@@ -108,7 +111,7 @@ public:
 			m_mix = std::min(1.0, m_mix + m_mixStep);
 		else
 			m_mix = std::max(0.0, m_mix - m_mixStep);
-		return in + m_mix * (y - in);
+		return in + m_mix * (y * master - in);
 	}
 
 private:
