@@ -98,6 +98,9 @@ the signal, on both CPUs.
 
 `tools/make_acid_skin.py` (printing, controls, previews), `tools/patina.py` (wear), `tools/blender/case.py` (the case,
 Cycles in Docker), `tools/skin_pages.py` (the two tabs and their Q-Link groups). Mock-ups: `docs/skin-preview/`.
+`tools/make_tui.py` builds the working skin into `skins/` (committed; `build.sh` copies it): one background per tab,
+a transparent 64-frame knob strip per size, toggle pictures under touch segments, keycap buttons. It checks the Q-Link
+blocks and touch areas, and writes `build/skin/tui-*.png`, the pages rebuilt from `TUI.json` (they match the mock-ups).
 
 Direction (owner): the 1.0.2 layout and wordmarks on a real 303-like case: square corners, aged grey plastic with
 wear; the knobs and keycaps exactly as 1.0.2 (drawn by `skin/make_skin.py` itself); Model-72's toggle switch
@@ -123,3 +126,5 @@ key; the sub oscillator is one knob; the second tab carries the distortion.
 - 2026-11-29: phase 4, skin mock-ups; waiting for approval. The working skin (film strips, TUI.json) is not built yet.
 - 2026-11-30: owner's changes to the controls and skin: sub oscillator knob, VCO OFF removed, distortion, new switches
   and layout. Offline tests and the sound comparison pass. Mock-ups waiting for approval.
+- 2026-11-30: mock-ups approved. Working skin built and validated offline for the release and beta folders. Not yet on a
+  device.

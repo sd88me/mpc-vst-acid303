@@ -126,7 +126,11 @@ class Page:
         angle = -SWEEP / 2 + SWEEP * int(round(self.values[key] * (v1.FRAMES - 1))) / (v1.FRAMES - 1)   # a film-strip frame
         self.scene["knobs"].append({"key": key, "x": cx, "y": cy, "r": r, "angle": angle})
 
-    def switch(self, key, cx, cy, n, labels=None, label_dx=34, name=None, name_dy=-78, label_side="r"):
+    def switch(self, key, cx, cy, n, labels=None, label_dx=34, name=None, name_dy=-78, label_side="r", reach=None):
+        """reach: how far the touch area runs to the labels' side (from the labels' width when not given)."""
+        if reach is None:
+            reach = label_dx + 8 + max(font(15).getlength(s) / TS for s in labels) if labels else 34
+        touch = [cx - 34, cx + max(34, reach)] if label_side == "r" else [cx - max(34, reach), cx + 34]
         if labels:
             ys = [cy - 30, cy, cy + 30] if n == 3 else [cy - 26, cy + 26]
             for y, s in zip(ys, labels):
@@ -136,7 +140,8 @@ class Page:
             for i, ln in enumerate(name.split("\n")[::-1]):
                 self.text(cx, cy + name_dy - i * 19, ln, 17)
         position = int(round(self.values[key] * (n - 1)))
-        self.scene["switches"].append({"key": key, "x": cx, "y": cy, "n": n, "position": position})
+        self.scene["switches"].append({"key": key, "x": cx, "y": cy, "n": n, "position": position,
+                                       "touch": [int(touch[0]), int(round(touch[1]))]})
 
     def key(self, key, cx, cy, label, w=104, h=40):
         self.scene["keys"].append({"key": key, "x": cx, "y": cy, "w": w, "h": h, "label": label, "on": self.values[key] >= 0.5})

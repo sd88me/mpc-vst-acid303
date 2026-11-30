@@ -25,7 +25,7 @@ def tb303(p):
     for x0, x1 in ((26, 290), (300, 690), (700, 1024)):
         p.well(x0, 354, x1, 578)
     p.header(150, 384, 170, "WAVE")
-    p.switch("waveform", 130, y, 2)
+    p.switch("waveform", 130, y, 2, reach=62)
     p.saw_icon(176, y - 28)
     p.square_icon(176, y + 28)
     p.header(500, 384, 280, "DEVIL FISH")
