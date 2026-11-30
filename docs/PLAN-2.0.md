@@ -136,7 +136,7 @@ removed (it built the wrapper version). Not tagged, not merged, nothing pushed, 
 
 Still open:
 - CPU not measured on a device for 2.0 (`BENCH=` adds a Gen1 result to the armv7 zip).
-- Never run: the Force; the zips' own `install.sh`; a project saved by 1.0.2 on a device; save, restart, reload.
+- Never run: the Force; the zips' own `install.sh`; save, restart, reload of a project.
 - The font licences (`skin/assets/FONTS.md`) are to be confirmed.
 - `tested.json` for 2.0.
 - `mpc_remote.py update` replaces the whole plugin folder: copy `acid303-presets.dat` off the device first and back.
@@ -155,3 +155,6 @@ Still open:
 - 2026-11-30: beta installed on the Live III; the MPC loaded it (arm64) after the restart. Device checks pending.
 - 2026-11-30: factory and user presets with the naming keyboard. Offline tests pass; not yet tried on a device.
 - 2026-11-30: owner reports the beta on the Live III looks good; a user preset was saved there. Release files prepared.
+- 2026-11-30: on the Live III the release build replaced 1.0.2 (copied in, not by `install.sh`). A project saved by 1.0.x
+  opened with it: every 303-tab control as saved (Devil Fish tab not looked at). 1.0.2 and the projects are backed up in
+  `/nvme/acid303-backup-1.0.2/`. The saved sounds of that device's four 1.0.x projects also load correctly offline.

@@ -28,5 +28,5 @@ voice and the same plugin (name, id and parameter numbers), so projects saved wi
 64-bit MPCs. Restart MPC after installing.
 
 **Tested**: the beta on an MPC Live III. The Force (32-bit) build passes the offline tests but 2.0 has not been run on
-a Force yet. Loading a 1.x project has been tested offline with states the 1.0.2 build saved, not yet on a device. CPU
+a Force yet. A project saved with 1.x opened on the MPC Live III with its 303-tab settings intact. CPU
 use has not been re-measured for 2.0. Reports welcome.
