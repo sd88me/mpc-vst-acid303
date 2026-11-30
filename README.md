@@ -117,11 +117,18 @@ Download from the [releases](https://github.com/sd88me/mpc-vst-acid303/releases)
 |---|---|
 | **Force** and **MPC Live / Live II / One / X / Key 61** (32-bit ARM) | `Acid-303-<version>-mpc-armv7.zip` |
 | **MPC Live III** and other 64-bit MPCs | `Acid-303-<version>-mpc-aarch64.zip` |
+| Any MPC whose software has a `VST2 Plugins` folder, copied by hand | `Acid-303-<version>-mpc-sdk.zip` (one folder with both builds) |
 
-Unzip it and follow the included `INSTALL.md`: its `install.sh` copies the plugin folder to the device, registers it and
-restarts MPC. Then Acid-303 appears among the plugin instruments. Installing this way needs root (SSH) access.
+- **Per-device zips:** unzip it and follow the included `INSTALL.md`: its `install.sh` copies the plugin folder to the
+  device, registers it and restarts MPC. Installing this way needs root (SSH) access.
+- **One-folder zip:** copy the folder `sd88me - VST - Acid-303` into `VST2 Plugins` at the root of a drive (external
+  plugins switched on in MPC's preferences), then restart MPC. It has the factory presets in the PRESET menu, but not
+  as separate preset files.
 
-**Updating from 1.x:** install over it. The plugin keeps its name, its id and its parameter numbers.
+Then Acid-303 appears among the plugin instruments. Install it one way only, not both.
+
+**Updating from 1.x:** install the zip for your device over it, the same way you installed 1.x. The plugin keeps its
+name, its id and its parameter numbers.
 
 ## Where the voice comes from
 

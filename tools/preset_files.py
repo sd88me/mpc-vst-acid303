@@ -30,7 +30,7 @@ def states():
 
 
 def write(folder):
-    sys.path.insert(0, os.environ.get("MPC_VST_TOOLS", os.path.expanduser("~/mpc-vst-plugins-postlaunch/tools")))
+    sys.path.insert(0, os.environ.get("MPC_VST_TOOLS", os.path.expanduser("~/mpc-vst-plugins/tools")))
     import xpl
     so_path = "%payload-path%/sd88me - VST - Acid-303/acid303.so"
     os.makedirs(os.path.join(folder, "Presets"), exist_ok=True)

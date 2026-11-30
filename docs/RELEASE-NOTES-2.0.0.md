@@ -25,8 +25,10 @@ voice and the same plugin (name, id and parameter numbers), so projects saved wi
 - ACCENT SWEEP and MUFFLER load as they were saved. If 1.x had swapped them in that project, check them once.
 
 **Downloads**: `*-mpc-armv7.zip` for the Force and 32-bit MPCs, `*-mpc-aarch64.zip` for the MPC Live III and other
-64-bit MPCs. Restart MPC after installing.
+64-bit MPCs. `*-mpc-sdk.zip` is one folder for both, to copy by hand into `VST2 Plugins` on a drive (see the README);
+updating from 1.x, use the zip for your device. Restart MPC after installing.
 
-**Tested**: the beta on an MPC Live III. The Force (32-bit) build passes the offline tests but 2.0 has not been run on
-a Force yet. A project saved with 1.x opened on the MPC Live III with its 303-tab settings intact. CPU
-use has not been re-measured for 2.0. Reports welcome.
+**Tested**: on an MPC Live III, including opening a project saved with 1.x (its 303-tab settings came back intact).
+The Force (32-bit) build passes the offline tests, but 2.0 has not been run on a Force yet. The zips' `install.sh` and
+the one-folder zip have not been tried on a device as packaged. CPU use has not been re-measured for 2.0. Reports
+welcome.

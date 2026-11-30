@@ -127,12 +127,12 @@ Layout (owner, 2026-11-30). 303 tab: CUTOFF, RESONANCE, ENV MOD, DECAY (Q-Link b
 oscillator as before, then SLIDE TIME and the three switches, and the DEVIL FISH key with a second VOLUME knob (bank 4).
 VOLUME is one parameter shown on both tabs.
 
-## Release (prepared, held: the owner decides when)
+## Release (2.0.0)
 
 `./build.sh test && ./build.sh && tools/package_catalog.sh` makes `dist/`: the armv7 and aarch64 zips (as 1.0.2: .so
 at the folder root, factory presets as `.xpl` files, `acid303-presets.dat` as user data; `catalog_check.py` passes)
 and a one-folder zip without the `.xpl` files. Notes: `docs/RELEASE-NOTES-2.0.0.md`. The 1.x release workflow is
-removed (it built the wrapper version). Not tagged, not merged, nothing pushed, catalog untouched.
+removed (it built the wrapper version). `docs/device-*.png` stay: the plugin catalog links to them.
 
 Still open:
 - CPU not measured on a device for 2.0 (`BENCH=` adds a Gen1 result to the armv7 zip).

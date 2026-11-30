@@ -10,7 +10,7 @@
 # BENCH: optionally a tools/bench.sh -j result from a Gen1 device, for the armv7 zip.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-MPC_VST="${MPC_VST:-$HOME/mpc-vst-plugins-postlaunch}"
+MPC_VST="${MPC_VST:-$HOME/mpc-vst-plugins}"
 [ -f "$MPC_VST/tools/release.py" ] || { echo "need mpc-vst-plugins with tools/release.py (MPC_VST)" >&2; exit 1; }
 export MPC_VST_TOOLS="$MPC_VST/tools"
 DIR="sd88me - VST - Acid-303"

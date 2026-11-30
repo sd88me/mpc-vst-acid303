@@ -7,7 +7,7 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.environ.get("MPC_VST_TOOLS", os.path.expanduser("~/mpc-vst-plugins-postlaunch/tools")))
+sys.path.insert(0, os.environ.get("MPC_VST_TOOLS", os.path.expanduser("~/mpc-vst-plugins/tools")))
 import xpl  # noqa: E402
 
 P = C.c_void_p
