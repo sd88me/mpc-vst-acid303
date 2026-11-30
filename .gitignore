@@ -6,3 +6,4 @@ vst/build/
 skin/__pycache__/
 build/
 __pycache__/
+dist/

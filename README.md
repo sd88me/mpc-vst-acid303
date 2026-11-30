@@ -1,23 +1,135 @@
 # Acid-303
 
-An accurate, circuit-modelled TB-303 for the Akai MPC and Force standalone, as a native VST2 plugin. Its voice is
-not a filter-and-oscillator imitation: every stage of the original (the oscillator and square shaper, the
-four-capacitor transistor ladder filter and its resonance loop, the envelopes, accent sweep, slide and VCA) is
-solved as a circuit, transistor by transistor, from Roland's service-notes schematic. The component values are
-fitted to a real unit, so it is matched to the hardware: 3.0 dB average spectral distance from 400 recorded notes,
-against 2.2-2.5 dB between a real 303's own retakes. It also has the full set of **Devil Fish** mods, which you
-can switch in or out.
+**A circuit-modelled TB-303 for Akai MPC and Force**, with the Devil Fish mods, a distortion, presets and a skin of its
+own, as a native plugin.
 
-![303 tab, on a Force](docs/device-303.png)
-![Devil Fish tab, on a Force](docs/device-devil-fish.png)
+Its voice is not a filter-and-oscillator imitation: every stage of the original (the oscillator and square shaper, the
+four-capacitor transistor ladder filter and its resonance loop, the envelopes, accent sweep, slide and VCA) is solved
+as a circuit, transistor by transistor, from Roland's service-notes schematic. The component values are fitted to a
+real unit, so it is matched to the hardware: 3.0 dB average spectral distance from 400 recorded notes, against 2.2-2.5
+dB between a real 303's own retakes.
 
-## Where it comes from
+It runs standalone on MPC OS (Force and MPC Live / One / X / Key; 32-bit and 64-bit builds), with no computer and no
+other software.
 
-The voice is the TB-303 machine from **[Lemus](https://github.com/lemus-dev/lemus)** (v0.1.3, `machines/tb303`),
-an instrument host by the Lemus authors, licensed under AGPL-3.0. Acid-303 uses the voice only, not Lemus's emulated
-sequencer CPU, so you don't need any ROM. It is played from MIDI or from the MPC's own sequencer.
+## Screens
+
+| **303**: the synth and the distortion | **DEVIL FISH**: the mods |
+|---|---|
+| ![303 tab](docs/img/303.png) | ![Devil Fish tab](docs/img/devil-fish.png) |
+
+| The naming keyboard, for your own presets | |
+|---|---|
+| ![Keyboard](docs/img/keyboard.png) | |
+
+(Pictures drawn from the skin's own files, at the MPC's 1280 x 628 plugin area.)
+
+## New in 2.0
+
+- **A new skin:** an aged, silver-grey 303-style case, the same knobs and red keys, metal toggle switches.
+- **Distortion**, modelled on the circuit of the Boss DS-1, stage by stage.
+- **Presets:** 24 factory sounds, and your own, saved with an on-screen keyboard into MPC's PRESET menu.
+- **SUB OSC is one knob** (0 is off). The **VCO OFF** switch is gone.
+- **Q-Links in blocks of four**, each a section printed on the panel.
+- **Fixes:** a note starting as the one before ends now gets its attack; ACCENT SWEEP and MUFFLER read back and load as
+  set; MIDI is timed to the sample.
+
+See [the release notes](docs/RELEASE-NOTES-2.0.0.md) for what changes in an existing project.
+
+## Features
+
+### 303 tab
+
+- **CUTOFF, RESONANCE, ENV MOD, DECAY** (Q-Link bank 1).
+- **ACCENT, TUNE** (±700 cents, as the service notes specify) and **VOLUME**, the master volume (bank 2).
+- **DISTORTION** (bank 3): ON, DIST, TONE and LEVEL.
+  - The DS-1's stages: transistor booster, op-amp gain, diode clipper, tone network and level. It runs at the voice's
+    internal sample rate.
+  - **DIST** runs from nearly clean to heavy at about the same loudness. It also sets how hard the pedal is fed, so it
+    goes cleaner and a little further than the pedal's own knob would with this signal.
+  - **LEVEL** balances the distorted sound against the clean one; at 5, with DIST at 5, they are about equal. VOLUME
+    stays after it and does not change the distortion.
+  - It works with the Devil Fish on or off. Off, it is not in the signal path.
+- **WAVE** (saw / square), **ACCENT HOLD** (accents every note) and **QUALITY** (HQ / AUTO / ECO) (bank 4).
+
+### Devil Fish tab
+
+Robin Whittle's mods as on the TD-3-MO, built into the circuit model and checked against the figures in the Devil Fish
+manual.
+
+- **DEVIL FISH on/off.** Off is the standard 303. On, CUTOFF reaches about an octave further each way, ENV MOD has
+  three times the range and goes down to zero, and DECAY sets the volume envelope (16 ms to 3 s, then a sustain level).
+- **SOFT ATTACK**, 0.3-30 ms for non-accented notes. Notes start within 0.5 ms, and release decays smoothly from the
+  end of the gate.
+- **NORMAL DECAY** and **ACCENT DECAY**, 30 ms to 3 s each.
+- **FILTER TRACKING**, up to 2.7 kHz per volt.
+- **OVERDRIVE**, the oscillator into the filter at up to 66.6× normal.
+- **SLIDE TIME**, 60-360 ms.
+- **FILTER FM**, the VCA's output modulating the filter.
+- **SWEEP SPEED** (fast / normal / slow), **ACCENT SWEEP** (0 / 1 / 2, with high resonance on 0 and 1) and **MUFFLER**
+  (off / 1 / 2).
+- **SUB OSC** (from the TD-3-MO): a square an octave down; its knob sets the level, 0 is off.
+- Fuller bass: 32 Hz is down 1 dB instead of 5.
+- A second **VOLUME** knob, the same control as on the 303 tab.
+
+The Devil Fish circuit was never published, so the sweep-speed capacitor values and the muffler's clipping shape are
+informed estimates that behave as the manual describes. Everything else follows the manual's figures. With the mods off
+nothing of them is in the signal path, and every Devil Fish knob starts at the manual's "standard TB-303" setting, so
+switching them on doesn't jump the sound.
+
+### Presets
+
+- The **PRESET** menu at the top of the plugin lists the factory presets: ten clean ones, four with distortion and ten
+  Devil Fish ones. They are also preset files for MPC's browser (in the per-device downloads).
+- **SAVE** (top of either tab) opens a keyboard with the picked preset's name, up to 20 characters. Its SAVE key stores
+  the sound over your preset of that name, or in the first free slot (`U01` to `U64`).
+- **DELETE** removes the picked preset of yours, at once.
+- A preset holds the sound. **VOLUME and QUALITY stay as you set them.**
+- Choosing the preset that is already picked does nothing, so it never undoes your edits; to reload it, choose another
+  first. A project keeps its own sound.
+- Your presets are shared by all projects, kept in the plugin's folder (`acid303-presets.dat`) and kept when you update
+  with the installer. If you replace the folder by hand, keep that file.
+
+## Playing it
+
+Put Acid-303 on a plugin track, then play it from pads, a keyboard or the MPC sequencer:
+
+- **Accent:** velocity 100 or more (or ACCENT HOLD).
+- **Slide:** start a note before the previous one ends. The new note glides there without retriggering, through the
+  original slide circuit. Releasing the newest of several held notes slides back to the one before. CC65 (portamento)
+  also makes the next note slide while the gate is up.
+- **From the Acid sequencer:** Acid's notes already carry accent (velocity) and slide (overlap plus CC65), so routing
+  its MIDI output to an Acid-303 track plays the patterns as intended.
+- **Classic acid line:**
+  1. Start with DECAY low, ENV MOD high and RESONANCE high.
+  2. Ride CUTOFF.
+  3. Turn up ACCENT to make the accented notes shout.
+- **MIDI control:** CC 20 cutoff, 21 resonance, 22 env mod, 23 decay, 24 accent, 25 tune, 26 volume, 27 wave,
+  28 accent hold, 29 quality. NRPN n sets parameter n.
+
+**QUALITY:** leave it on **AUTO** (ECO on 32-bit devices, HQ on 64-bit ones).
+
+## Installing
+
+Download from the [releases](https://github.com/sd88me/mpc-vst-acid303/releases), or install it with the Plugin Manager.
+
+| Device | Download |
+|---|---|
+| **Force** and **MPC Live / Live II / One / X / Key 61** (32-bit ARM) | `Acid-303-<version>-mpc-armv7.zip` |
+| **MPC Live III** and other 64-bit MPCs | `Acid-303-<version>-mpc-aarch64.zip` |
+
+Unzip it and follow the included `INSTALL.md`: its `install.sh` copies the plugin folder to the device, registers it and
+restarts MPC. Then Acid-303 appears among the plugin instruments. Installing this way needs root (SSH) access.
+
+**Updating from 1.x:** install over it. The plugin keeps its name, its id and its parameter numbers.
+
+## Where the voice comes from
+
+The voice is the TB-303 machine from **[Lemus](https://github.com/lemus-dev/lemus)** (v0.1.3, `machines/tb303`), an
+instrument host by the Lemus authors. It is played from MIDI or from the MPC's own sequencer.
 
 What Lemus models, and how closely it matches:
+
 
 - **The whole voice, part by part, from the schematic:**
   - the pitch DAC and slide circuit;
@@ -36,7 +148,7 @@ What Lemus models, and how closely it matches:
   - **Roland's own TB-303 software:** 3.3 dB;
   - **the real 303 against its own retakes:** 2.2–2.5 dB.
 
-## What changed to make it run on a Gen1 MPC or Force
+## What changed to make it run on a 32-bit MPC or Force
 
 As published, the Lemus voice needs about **117% of one Force CPU core**: it can't keep up in real time. Acid-303
 brings it down to about **33%** in ECO mode and **43%** in HQ mode (one voice, 44.1 kHz, measured on a Force). How
@@ -71,88 +183,61 @@ What was changed, all in `src/lemus/` (the git history has one commit per step):
 - **Leaner downsampling:** shorter oscillator downsampling filters, with a delay that keeps the original's timing
   between oscillator and envelopes.
 
-**CPU rating: WARN** (the repo's `tools/bench.sh`, on a Force, ECO, one instance, 44.1 kHz). Steady playing is about
-19% of an audio block on average and 28–34% at the 99th percentile, which is the WARN band (p99 up to 35%): one or two
-instances alongside a normal project, not a stack of them. An idle instance costs under 2%, because the voice sleeps
-half a second after the last note. The bench's worst case, a random sweep of every control with all Devil Fish mods on
-and QUALITY flipping between HQ and ECO, reaches about 42–50% p99, over the WARN limit; ordinary use doesn't do that.
-HQ costs more again (about 43% of a core). If a project glitches, use ECO and fewer instances.
+These changes date from 1.x. With the distortion off, 2.0 renders as 1.0.2 does (80 dB or more under the signal, both
+CPUs), except where a note starts as the previous one ends.
 
-Gen2 devices (MPC Live III, Key 37 and other aarch64 models) are faster and run **HQ**, the original's full 4×, by
-default. Measured on a Live III with the same bench: about 8.5% of an audio block while playing, 15% at the 99th
-percentile and 17% worst block through the control sweep (WARN, just over the PASS line). The aarch64 build flushes
-denormals to zero while rendering, as Gen1's NEON does by itself; without it sweeps spiked past 3000%.
+## CPU
 
-## Features
+The figures below were measured with the 1.x build of the same voice (`tools/bench.sh` of mpc-vst-plugins, one
+instance, 44.1 kHz). **2.0 has not been benchmarked yet.** With the distortion on, it took about 9 % (ECO) to 14 % (HQ)
+more render time on a PC.
 
-- **303 tab:** TUNE (±700 cents, as the service notes specify), CUTOFF, RESONANCE, ENV MOD, DECAY, ACCENT, WAVE
-  (saw/square), VOLUME, an ACCENT HOLD key that accents every note, and QUALITY (HQ / AUTO / ECO).
-- **DEVIL FISH tab**, Robin Whittle's mods as on the TD-3-MO. They are built into the circuit model and checked
-  against the figures in the Devil Fish manual:
-  - **DEVIL FISH on/off.** Off is the standard 303, unchanged. On, CUTOFF reaches about an octave further each way,
-    ENV MOD has three times the range and goes down to zero, and DECAY sets the volume envelope (16 ms to 3 s, then a
-    sustain level).
-  - **SOFT ATTACK**, 0.3–30 ms for non-accented notes. Notes start within 0.5 ms, and release decays smoothly from
-    the end of the gate.
-  - **NORMAL DECAY** and **ACCENT DECAY**, 30 ms to 3 s each.
-  - **FILTER TRACKING**, up to 2.7 kHz per volt.
-  - **OVERDRIVE**, the oscillator into the filter at up to 66.6× normal.
-  - **SLIDE TIME**, 60–360 ms.
-  - **FILTER FM**, the VCA's output modulating the filter.
-  - **SWEEP SPEED** (fast / normal / slow), **ACCENT SWEEP** (0 / 1 / 2, with high resonance on 0 and 1) and
-    **MUFFLER** (off / 1 / 2).
-  - Fuller bass: 32 Hz is down 1 dB instead of 5.
-  - From the TD-3-MO: a **SUB OSC** (square, an octave down; low / mid / high) and a **VCO OFF** switch, for the sub
-    or the self-oscillating filter on its own.
+- **Force, ECO:** about 33 % of a core; steady playing about 19 % of an audio block on average and 28-34 % at the 99th
+  percentile (the bench's WARN band): one or two instances alongside a normal project. HQ about 43 % of a core. A
+  random sweep of every control with all the mods on reached 42-50 % p99.
+- **MPC Live III, HQ:** about 8.5 % of an audio block while playing, 15 % at the 99th percentile, 17 % worst block.
+- An idle instance costs under 2 %: the voice sleeps half a second after the last note.
 
-  The Devil Fish circuit was never published, so the sweep-speed capacitor values and the muffler's clipping shape
-  are informed estimates that behave as the manual describes. Everything else follows the manual's figures. With the
-  mods off nothing of them is in the signal path.
-- **Defaults:** every Devil Fish knob starts at the manual's "standard TB-303" setting, so switching the mods on
-  doesn't jump the sound.
-- **Q-Links** on both tabs, the knobs first. Settings are saved with the project.
-
-## Playing it
-
-Put Acid-303 on a plugin track, then play it from pads, a keyboard or the MPC sequencer:
-
-- **Accent:** velocity 100 or more (or ACCENT HOLD on).
-- **Slide:** start a note before the previous one ends. The new note glides there without retriggering, through the
-  original slide circuit. Releasing the newest of several held notes slides back to the one before. CC65 (sustain /
-  portamento) also makes the next note slide while the gate is up.
-- **From the Acid sequencer:** Acid's notes already carry accent (velocity) and slide (overlap plus CC65), so routing
-  its MIDI output to an Acid-303 track plays the patterns as intended.
-- **Classic acid line:**
-  1. Start with DECAY low, ENV MOD high and RESONANCE high.
-  2. Ride CUTOFF.
-  3. Turn up ACCENT to make the accented notes shout.
-- **More:** turn on DEVIL FISH for longer or shorter envelopes, OVERDRIVE, FILTER FM and the sub.
-
-QUALITY: leave it on **AUTO** (ECO on Gen1, HQ on Gen2). HQ on a Gen1 device costs about 43% of a core per instance.
-
-## Installing
-
-Download the release zip for your device (`gen1` for MPC Live/One/X/Key 61 and Force, `gen2` for aarch64 models),
-unzip it and run its `install.sh` as described in the included `INSTALL.md`. It copies the plugin folder to
-`/sdcard/Synths`, registers the plugin and restarts MPC. Then Acid-303 appears among the plugin instruments.
+If a project glitches, use ECO and fewer instances.
 
 ## Building
 
+Needs zig 0.14 and a checkout of Akai's [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk)
+(`MPC_SDK`, default `~/mpc-plugin-builder-sdk`).
+
 ```sh
-MPC_VST=/path/to/mpc-vst-plugins vst/build.sh      # Gen1 (armv7) and Gen2 (aarch64) plugin + skin
-python3 skin/make_skin.py vst/                     # redraw the skin (Pillow)
+./build.sh test              # offline host test with the real engine (ASan/UBSan/TSan) + the SDK's host simulator
+./build.sh                   # both CPUs, with the skin -> build/folder/"sd88me - VST - Acid-303"/
+./build.sh beta              # the same as "Acid-303 2 Beta" (its own id), to try next to the release
+tools/package_catalog.sh     # the release zips -> dist/ (needs mpc-vst-plugins' tools: MPC_VST)
+tests/compare_release.sh     # the sound against the released 1.0.2 binary, both CPUs (Docker, ARM emulation)
+python3 tools/make_tui.py    # the skin (skins/): renders the case in Blender (tools/blender/Dockerfile)
 tools/voicetest/build.sh && tools/voicetest/tbtest check tools/voicetest/golden   # voice vs the original renders
 ```
 
+The parameter order is frozen in `vst/params.lock` (1.0.2's 24, then 2.0's, appended).
+
+| | |
+|---|---|
+| `src/` | The plugin front end, presets and generated tables; `src/lemus/` the voice and the distortion |
+| `vst/` | The parameters and their frozen order, the factory presets, the engine glue (and the 1.x build, no longer released) |
+| `skin/`, `skins/` | The knob, key and lettering art; the skin as built |
+| `tools/` | Table, skin, preset and packaging scripts |
+| `tests/` | The offline host test, states saved by 1.0.2, the comparison with the release |
+
 ## Credits and licence
 
-- **Voice:** [Lemus](https://github.com/lemus-dev/lemus) TB-303 machine, AGPL-3.0. Acid-303 is a modified version
-  and is AGPL-3.0 too (`LICENSE`); its source is this repository.
+- **Voice:** [Lemus](https://github.com/lemus-dev/lemus) TB-303 machine (v0.1.3), AGPL-3.0. Acid-303 uses the voice
+  only, not Lemus's emulated sequencer CPU, so you don't need any ROM. Acid-303 is a modified version and is AGPL-3.0
+  too (`LICENSE`); its source is this repository.
 - **Devil Fish:** the mods are by Robin Whittle (firstpr.com.au). Their behaviour is taken from his Devil Fish manual.
+- **Toggle switch pictures:** from [CA-72](https://github.com/idlefoundry/ca-72), Copyright 2026 Idle Foundry Ltd.,
+  GPL-3.0-or-later (`skin/assets/TOGGLES.md`).
 - **Accent and slide over MIDI:** follows the convention of Roland's TB-303 software, the TB-03/TD-3 and Open303.
-- **Plugin wrapper and skin tools:** [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins).
-- **Fonts:** Univers 53 Extended and Earth Normal, as in the Acid sequencer (see `skin/assets/FONTS.md`).
-- **Skin:** drawn from scratch.
+- **Plugin framework:** Akai's MPC Plugin SDK (MIT). **Installer and packaging:**
+  [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins).
+- **Fonts:** Univers 53 Extended and Earth Normal, as in the Acid sequencer (`skin/assets/FONTS.md`).
 
-TB-303 and TB-03 are Roland products and TD-3/TD-3-MO are Behringer's. Acid-303 is not affiliated with Roland,
-Behringer, the Lemus authors or Robin Whittle. The names only describe what is modelled.
+`THIRD-PARTY-NOTICES.txt` has the notices. TB-303 and TB-03 are Roland products, TD-3 and TD-3-MO are Behringer's, and
+DS-1 is a Boss product. Acid-303 is not affiliated with Roland, Boss, Behringer, the Lemus authors, Robin Whittle or
+Idle Foundry. The names only describe what is modelled.

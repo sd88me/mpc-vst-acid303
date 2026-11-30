@@ -1,0 +1,32 @@
+THIRD-PARTY NOTICES FOR ACID-303
+
+Acid-303 is free software under the GNU Affero General Public License, version 3 (LICENSE). Its source is at
+https://github.com/sd88me/mpc-vst-acid303 (each release's tag is the corresponding source).
+
+Lemus TB-303 voice (AGPL-3.0)
+  https://github.com/lemus-dev/lemus   v0.1.3, machines/tb303
+  The circuit model of the voice, with the Devil Fish mods (src/lemus/). Modified for Acid-303: see README.md and the
+  git history. src/lemus/distortion.h is Acid-303's own.
+
+CA-72 toggle switch pictures (GPL-3.0-or-later)
+  Copyright (C) 2026 Idle Foundry Ltd.   https://github.com/idlefoundry/ca-72   commit 3f99076
+  skin/assets/toggle-up.png, toggle-mid.png, toggle-down.png, unchanged, and as drawn into the skin (skins/toggle_*.png).
+  Combined with Acid-303 as the GNU GPL, section 13, and the GNU AGPL, section 13, allow.
+
+MPC Plugin SDK (MIT)
+  Copyright (c) 2026 inMusic Brands, Inc.   https://github.com/inmusic-software/mpc-plugin-builder-sdk
+  The plugin framework (framework/mpc_plugin.h and the VST2 interface) compiled into the plugin since 2.0.
+
+mpc-vst-plugins (MIT)
+  Copyright (c) 2026 sd88me   https://github.com/sd88me/mpc-vst-plugins
+  The installer and packaging tools (release.py, install.sh, xpl.py).
+
+LLVM libc++ / libc++abi / libunwind (Apache-2.0 WITH LLVM-exception), statically linked by the zig toolchain.
+
+Lettering (baked into the skin's pictures; the files are in skin/assets/, see skin/assets/FONTS.md)
+  Univers 53 Extended (a Linotype typeface) and Earth Normal.
+
+Trademarks: TB-303 and TB-03 are trademarks of Roland Corporation; TD-3 and TD-3-MO are Behringer's; DS-1 is a product
+of Boss (Roland Corporation); "VST" is a trademark of Steinberg Media Technologies GmbH. The names only describe what is
+modelled. Acid-303 is not affiliated with or endorsed by any of them, nor by the Lemus authors, Robin Whittle or Idle
+Foundry Ltd.

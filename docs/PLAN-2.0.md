@@ -127,15 +127,19 @@ Layout (owner, 2026-11-30). 303 tab: CUTOFF, RESONANCE, ENV MOD, DECAY (Q-Link b
 oscillator as before, then SLIDE TIME and the three switches, and the DEVIL FISH key with a second VOLUME knob (bank 4).
 VOLUME is one parameter shown on both tabs.
 
-## Left for the release
+## Release (prepared, held: the owner decides when)
 
-- Packaging: keep the 1.x file name and place (`acid303.so` at the folder root) so old `.xpl` presets stay valid,
-  ship `Presets/0000-Default.xpl`, replace the 1.x release workflow, README for both device families.
-- CPU is not measured on a device yet.
-- The installer must keep `acid303-presets.dat` (list it as user data). `mpc_remote.py update` replaces the whole
-  plugin folder: copy the file off the device first and back after.
-- README: the 1.x text still describes the sub oscillator switches and VCO OFF, and not the distortion.
-- Third-party notices: the toggle pictures are GPL-3.0-or-later (CA-72); the plugin builder's framework is MIT.
+`./build.sh test && ./build.sh && tools/package_catalog.sh` makes `dist/`: the armv7 and aarch64 zips (as 1.0.2: .so
+at the folder root, factory presets as `.xpl` files, `acid303-presets.dat` as user data; `catalog_check.py` passes)
+and a one-folder zip without the `.xpl` files. Notes: `docs/RELEASE-NOTES-2.0.0.md`. The 1.x release workflow is
+removed (it built the wrapper version). Not tagged, not merged, nothing pushed, catalog untouched.
+
+Still open:
+- CPU not measured on a device for 2.0 (`BENCH=` adds a Gen1 result to the armv7 zip).
+- Never run: the Force; the zips' own `install.sh`; a project saved by 1.0.2 on a device; save, restart, reload.
+- The font licences (`skin/assets/FONTS.md`) are to be confirmed.
+- `tested.json` for 2.0.
+- `mpc_remote.py update` replaces the whole plugin folder: copy `acid303-presets.dat` off the device first and back.
 
 ## Status
 
@@ -150,3 +154,4 @@ VOLUME is one parameter shown on both tabs.
   device.
 - 2026-11-30: beta installed on the Live III; the MPC loaded it (arm64) after the restart. Device checks pending.
 - 2026-11-30: factory and user presets with the naming keyboard. Offline tests pass; not yet tried on a device.
+- 2026-11-30: owner reports the beta on the Live III looks good; a user preset was saved there. Release files prepared.
