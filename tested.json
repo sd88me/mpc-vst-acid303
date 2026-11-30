@@ -1,0 +1,16 @@
+[
+ {
+  "version": "2.0.0",
+  "device": "MPC Live III (Gen2)",
+  "firmware": "MPC OS 3.10.1",
+  "date": "2026-11-30",
+  "note": "Installed from the release zip with its install.sh over an earlier copy; loads and works. A project saved with 1.x opened with its settings."
+ },
+ {
+  "version": "2.0.0",
+  "device": "Akai Force",
+  "firmware": "MPC OS 3.10.1",
+  "date": "2026-11-30",
+  "note": "Installed from the release zip with its install.sh into VST2 Plugins; loads and works."
+ }
+]
