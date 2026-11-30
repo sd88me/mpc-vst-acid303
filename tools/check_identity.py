@@ -3,12 +3,15 @@
 (tests/data/released-1.0.2.tsv, made by tests/make_legacy_chunks.sh).
 
   plugin.json        name, maker, uid, instrument, 0 in / 2 out
-  vst/params.lock    starts with the released keys in the released order (index = VST parameter number); append only
+  vst/params.lock    starts with the released keys in the released order (index = VST parameter number); append only. It
+                     ends with the front end's own parameters (tools/local_params.py)
   vst/params.json    the released parameters keep their names, units, ranges, option lists and defaults
 
 The generator of the parameter table imports check(), so a build fails if any of these drift."""
 import json
 import os
+
+from local_params import LOCAL
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
@@ -52,7 +55,7 @@ def check():
     want = [p["key"] for p in params]
     expect("number of released parameters", str(len(want)), identity["params"])
     expect("vst/params.lock (released part)", lock[: len(want)], want)
-    expect("vst/params.json keys against vst/params.lock", keys, lock)
+    expect("vst/params.json + local keys against vst/params.lock", keys + [k for k, _ in LOCAL], lock)
 
     for old, new in zip(params, spec):
         key = old["key"]

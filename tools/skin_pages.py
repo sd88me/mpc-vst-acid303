@@ -5,12 +5,22 @@ the same coordinates. Coordinates are pixels of the MPC's 1280 x 628 plugin area
 Q-Link groups are blocks of up to four neighbouring controls, in reading order, each with the frame the MPC draws
 round it (x0, y0, x1, y1): kept to the printed sections, clear of captions under the Q tag in its top-left corner."""
 
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from local_params import FAV_NAME_MAX, KB_CHARS, KB_KEYS
+
 NAME = ("ACID", "303")
+NAME_FIELD = (440, 46, 880, 96)     # the typed name on the keyboard page
 
 
 def logo(p, sub):
     p.wordmark(60, 66, NAME, 46)
     p.text(1218, 67, sub, 19, "Bold", p.DIM, "rm")
+    p.text(640, 35, "USER PRESET", 15)
+    p.button("fav_add", 565, 72, "SAVE", 120, 34)
+    p.button("fav_del", 715, 72, "DELETE", 120, 34)
 
 
 def tb303(p):
@@ -78,4 +88,33 @@ def devil_fish(p):
              (["devil_fish", "volume"], (646, 358, 1248, 576)))
 
 
+def keyboard(p):
+    """The naming keyboard, over either tab while kb_open = 1."""
+    p.wordmark(60, 66, NAME, 46)
+    x0, y0, x1, y1 = NAME_FIELD
+    p.text((x0 + x1) / 2, 28, "PRESET NAME", 15)
+    p.header((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, "", h=y1 - y0)
+    p.text(1218, 72, "MAX %d CHARACTERS" % FAV_NAME_MAX, 16, "SemiBold", p.DIM, "rm")
+    p.well(26, 124, 1252, 578)
+    kw, kh, pitch, row = 92, 72, 104, 86
+    keys = dict(zip(KB_CHARS, (k for k, _ in KB_KEYS)))
+
+    def key(name, left, line, w, caption, style="grey", size=20):
+        p.button(name, left + w // 2, 176 + line * row, caption, w, kh, style, size)
+
+    for line, chars in enumerate(("1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM")):
+        left = 70 + line * 30
+        for i, c in enumerate(chars):
+            key(keys[c], left + i * pitch, line, kw, c, size=28)
+        end = left + len(chars) * pitch
+        if line == 0:
+            key("kb_bksp", end, line, 1210 - end, "DEL")
+        if line == 3:
+            key("kb_space", end, line, 1210 - end, "SPACE")
+    key("kb_shift", 70, 4, 200, "SHIFT")
+    key("kb_cancel", 510, 4, 260, "CANCEL")
+    key("kb_save", 950, 4, 260, "SAVE", "red")
+
+
 TABS = [("303", tb303), ("DEVIL FISH", devil_fish)]
+KEYBOARD = ("KEYBOARD", keyboard)

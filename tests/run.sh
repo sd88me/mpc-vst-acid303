@@ -15,6 +15,8 @@ fi
 SRC=(src/Acid303Plugin.cpp src/lemus_voice.cpp src/lemus_oversampler.cpp tests/host_test.cpp)
 FLAGS=(-std=c++17 -g -pthread -Wall -Wextra "${DEFS[@]}" -I"$SDK/framework" -Isrc -Isrc/lemus)
 g++ "${FLAGS[@]}" -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -o "$T/host_test" "${SRC[@]}" -lm
-ASAN_OPTIONS=detect_leaks=1 "$T/host_test" tests/data
+rm -f "$T/acid303-presets.dat"
+ASAN_OPTIONS=detect_leaks=1 "$T/host_test" tests/data all "$T"
 g++ "${FLAGS[@]}" -O1 -fsanitize=thread -o "$T/host_test_tsan" "${SRC[@]}" -lm
-TSAN_OPTIONS=halt_on_error=1 "$T/host_test_tsan" tests/data threads
+TSAN_OPTIONS=halt_on_error=1 "$T/host_test_tsan" tests/data threads "$T"
+rm -f "$T/acid303-presets.dat"

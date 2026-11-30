@@ -6,6 +6,8 @@ live widgets at the places tools/skin_pages.py gives them:
   knobs      a 64-frame film strip per size, transparent round the knob (1.0.2's knob, drawn by skin/make_skin.py)
   switches   one picture per position of the toggle, under clear segments stacked over its travel (a tap picks)
   keys       a button with 1.0.2's red keycap, off and on
+  presets    SAVE and DELETE on both tabs; the naming keyboard, a page laid over either tab while kb_open = 1 (the
+             controls under it are hidden, so no tap reaches them)
   Q-Links    skin_pages' blocks of up to four, top row first, each with its frame
 
     python3 tools/make_tui.py             -> skins/ (build.sh copies it to "Plugin Skins"); renders the cases first
@@ -17,7 +19,7 @@ import os
 import shutil
 import types
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 import make_acid_skin as art
 import skin_pages
@@ -129,6 +131,19 @@ class Skin:
         self.defs.setdefault(key, value)
         return key
 
+    def button(self, b, ind=None):
+        """A momentary key: 1 while pressed (the plugin puts it back)."""
+        pictures = []
+        for pressed in (False, True):
+            im = art.button_sprite(b, pressed)
+            w, h = im.width // SS, im.height // SS
+            pictures.append(self.save(im.resize((w, h), Image.LANCZOS), "btn_%s_%s.png" % (b["key"], "on" if pressed else "off")))
+        e = button(pictures[1], pictures[0], "%d %d %d %d" % (b["x"] - w // 2, b["y"] - h // 2, w, h), 1, 1)
+        e["componentData"]["name"] = b["key"]
+        e["handle remapping"]["map"] = [{"key": "Data", "value": P(b["key"])}]
+        e["bounds"]["additionalInvalidatingHandles"] = list(ind or [])
+        return e
+
     def clear(self, w, h):
         """Alpha 3: invisible, and (unlike a fully transparent picture) it still has a touch area."""
         return self.save(Image.new("RGBA", (w, h), (0, 0, 0, 3)), "clear_%dx%d.png" % (w, h))
@@ -197,6 +212,26 @@ def background(canvas, scene):
     return canvas.convert("RGB").resize((W, H), Image.LANCZOS)
 
 
+def keyboard_page(skin, opt):
+    """The keyboard's entries, each shown only while kb_open = 1."""
+    name, draw = skin_pages.KEYBOARD
+    page = art.Page(name, art.defaults())
+    draw(page)
+    rendered = os.path.join(art.BUILD, "keyboard-case.png")
+    if opt.reuse and os.path.exists(rendered):
+        canvas = Image.open(rendered).convert("RGBA")
+    else:
+        canvas = art.case(name, page, opt.samples)
+    shown = ["IndexedEnabling/1/2/%s" % P("kb_open")]
+    panel = skin.save(background(canvas, page.scene), "bg_keyboard.png")
+    x0, y0, x1, y1 = skin_pages.NAME_FIELD
+    style = {"version": 1, "font": {"version": 1, "name": "Titillium Web", "style": "SemiBold", "height": 40.0},
+             "colour": "ffe8e8e2", "justification": "horizontallyCentred verticallyCentred", "case": "Original"}
+    text = entry("kb name", "Label", {"version": 1, "textStyle": style, "type": "Value", "handleName": "Data"},
+                 "%d %d %d %d" % (x0 + 8, y0, x1 - x0 - 16, y1 - y0), remap=P("fav_name"), ind=shown)
+    return [image("kb panel", panel, "0 0 %d %d" % (W, H), ind=shown), text] + [skin.button(b, shown) for b in page.scene["buttons"]]
+
+
 def check_groups(name, page):
     controls = [c["key"] for kind in ("knobs", "switches", "keys") for c in page.scene[kind]]
     grouped = [k for keys, _ in page.groups for k in keys]
@@ -223,7 +258,7 @@ def qlinks_json(pages):
             "Screen Mode Q-Links": {"version": 4, "map": maps}, "Program Mode Q-Links": dict(maps[0]["Q-Links"])}
 
 
-def preview(skin, tab, values):
+def preview(skin, tab, values, typed=""):
     """The page as the MPC would put it together from TUI.json's entries at these parameter values (0..1)."""
     def paint(im, kids, ox, oy, data):
         for e in kids:
@@ -231,23 +266,23 @@ def preview(skin, tab, values):
             x, y, w, h = (int(v) for v in e["bounds"]["bounds"].split())
             remap = e["handle remapping"]["map"]
             index = int(remap[0]["value"].split()[1]) if remap else data
-            shown = True
-            for handle in e["bounds"]["additionalInvalidatingHandles"]:
-                _, i, n, param = handle.split("/")
-                shown = int(i) == round(values[LOCK[int(param.split()[1])]] * (int(n) - 1))
-            if not shown:
+            conditions = (h.split("/") for h in e["bounds"]["additionalInvalidatingHandles"])
+            if not all(int(i) == round(values[LOCK[int(p.split()[1])]] * (int(n) - 1)) for _, i, n, p in conditions):
                 continue
             picture = None
-            if kind in skin.defs:
+            if kind == "Label":   # roughly as the MPC draws it
+                face = ImageFont.truetype(os.path.join(art.ASSETS, art.LABEL_FONT), int(d["textStyle"]["font"]["height"] * 0.62))
+                ImageDraw.Draw(im).text((ox + x + w / 2, oy + y + h / 2), typed, font=face, fill=(232, 232, 226), anchor="mm")
+            elif kind in skin.defs:
                 paint(im, skin.defs[kind]["componentsData"], ox + x, oy + y, index)
             elif kind == "Image":
                 picture = skin.pictures[d["image"]]
             elif kind == "Knob":
-                frame = int(round(values[LOCK[data]] * (d["numFrames"] - 1)))
+                frame = int(round(values[LOCK[index]] * (d["numFrames"] - 1)))
                 picture = skin.pictures[d["filmStrip"]].crop((0, frame * h, w, (frame + 1) * h))
             elif kind == "Button":
                 n = d["numButtonsInGroup"]
-                step = round(values[LOCK[data]] * (max(n, 2) - 1))
+                step = round(values[LOCK[index]] * (max(n, 2) - 1))
                 picture = skin.pictures[d["onImage" if step == d["buttonId"] else "offImage"]]
             if picture is not None:
                 assert picture.size == (w, h) or kind == "Knob", (d, picture.size, w, h)   # the MPC draws some unscaled
@@ -262,7 +297,10 @@ def main(opt):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, "browser_images"))
     skin, tabs, pages = Skin(), [], []
-    values = art.defaults()
+    values = dict.fromkeys(LOCK, 0.0)
+    values.update(art.defaults())
+    keyboard = keyboard_page(skin, opt)
+    hidden = "IndexedEnabling/0/2/%s" % P("kb_open")
     for number, (name, draw) in enumerate(skin_pages.TABS):
         slug = name.lower().replace(" ", "_")
         page = art.Page(name, values)
@@ -281,16 +319,23 @@ def main(opt):
             kids += skin.keycap(k)
         for k in page.scene["knobs"]:
             kids += skin.knob(k)
-        touch = [[int(v) for v in e["bounds"]["bounds"].split()] for e in kids if e["componentData"]["type"] in skin.defs]
+        kids += [skin.button(b) for b in page.scene["buttons"]]
+        takes_touch = [e for e in kids if e["componentData"]["type"] in skin.defs or e["componentData"]["type"] == "Button"]
+        touch = [[int(v) for v in e["bounds"]["bounds"].split()] for e in takes_touch]
         for i, (x, y, w, h) in enumerate(touch):   # no two things that take a finger may overlap
             for a, b, c, d in touch[i + 1:]:
                 assert not (x < a + c and a < x + w and y < b + d and b < y + h), (name, "touch areas overlap", (x, y, w, h), (a, b, c, d))
+        for e in takes_touch:   # none of them under the keyboard (only the switches' pictures have a condition already)
+            e["bounds"]["additionalInvalidatingHandles"].append(hidden)
+        kids += keyboard
         tabs.append({"version": 1, "tabName": name, "fnKeyIndex": number, "fnKeySubIndex": 0,
                      "componentDefinition": component(kids, background=bg("ff000000")),
                      "qlinkBoundsData": ["%d %d %d %d" % (x0, y0, x1 - x0, y1 - y0) for _, (x0, y0, x1, y1) in page.groups]})
         pages.append(page)
         again = preview(skin, tabs[-1], values)
         again.save(os.path.join(art.BUILD, "tui-%s.png" % slug))
+        if number == 0:
+            preview(skin, tabs[-1], dict(values, kb_open=1.0), "My Acid Bass_").save(os.path.join(art.BUILD, "tui-keyboard.png"))
         if number == 0:   # the plugin browser's tile: the name and the first knobs
             again.crop((30, 30, 570, 250)).resize((270, 110), Image.LANCZOS).save(os.path.join(OUT, "browser_images", "soundsmode.png"))
     tui = {"pageData": {"version": 1,

@@ -62,6 +62,19 @@ guitar's at its input, so DIST has a range (crunch to full). At DIST and LEVEL 5
 not run. Measured offline: about 9 % (ECO) to 14 % (HQ) more render time on x86; the worst alias found with sine input
 was -40 dB (ECO, 2 kHz, DIST full), -58 dB in HQ. Not yet heard or measured on a device.
 
+## Presets (new in 2.0; owner, 2026-11-30)
+
+- 1.0.2 had no programs. 2.0's PRESET menu lists the factory presets (`vst/presets.json`), then 64 user slots
+  (`U01 <name>`, free ones `U01 --`).
+- SAVE (both tabs) opens the naming keyboard with the picked preset's name; the keyboard's SAVE stores the sound as it
+  was when it opened, over the user preset of the same name or else in the first free slot. DELETE removes the picked
+  user preset at once.
+- A preset holds the sound, not VOLUME (the master) or QUALITY (the device's choice).
+- Picking the preset already picked does nothing, and the host's re-pick within 2 s of a state load is ignored: a
+  project comes back as saved.
+- User presets: `<plugin folder>/acid303-presets.dat`, shared by all projects. `src/user_presets.h`.
+- Parameters 29 on are the front end's own (`tools/local_params.py`): the two buttons, the keyboard. Not automatable.
+
 ## Released behaviour the front end keeps
 
 - CC 20-35 set the first tab's Q-Link parameters: CC 20 cutoff, 21 resonance, 22 env_mod, 23 decay, 24 accent,
@@ -119,6 +132,8 @@ VOLUME is one parameter shown on both tabs.
 - Packaging: keep the 1.x file name and place (`acid303.so` at the folder root) so old `.xpl` presets stay valid,
   ship `Presets/0000-Default.xpl`, replace the 1.x release workflow, README for both device families.
 - CPU is not measured on a device yet.
+- The installer must keep `acid303-presets.dat` (list it as user data). `mpc_remote.py update` replaces the whole
+  plugin folder: copy the file off the device first and back after.
 - README: the 1.x text still describes the sub oscillator switches and VCO OFF, and not the distortion.
 - Third-party notices: the toggle pictures are GPL-3.0-or-later (CA-72); the plugin builder's framework is MIT.
 
@@ -134,3 +149,4 @@ VOLUME is one parameter shown on both tabs.
 - 2026-11-30: mock-ups approved. Working skin built and validated offline for the release and beta folders. Not yet on a
   device.
 - 2026-11-30: beta installed on the Live III; the MPC loaded it (arm64) after the restart. Device checks pending.
+- 2026-11-30: factory and user presets with the naming keyboard. Offline tests pass; not yet tried on a device.

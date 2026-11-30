@@ -8,6 +8,7 @@
 // Prints OK at the end, or the failures and exits 1.
 #include "mpc_vst2_abi.h"
 #include "params.h"
+#include "presets.h"
 
 #include <algorithm>
 #include <atomic>
@@ -29,6 +30,9 @@ extern "C" int ac_dbg_asleep(AEffect*);
 extern "C" int ac_dbg_rate(AEffect*);
 extern "C" int ac_dbg_held(AEffect*);
 extern "C" int ac_dbg_slide(AEffect*);
+extern "C" void ac_dbg_tick(AEffect*);
+extern "C" void ac_dbg_no_guards(AEffect*);
+extern "C" int ac_dbg_presets(AEffect*);
 
 #ifndef AC_EXPECT_NAME
 #define AC_EXPECT_NAME "Acid-303"
@@ -37,12 +41,12 @@ extern "C" int ac_dbg_slide(AEffect*);
 #define AC_EXPECT_UID 0x41333033
 #endif
 
-static std::atomic<int> g_automate[NPARAMS];
+static std::atomic<int> g_automate[NTOTAL];
 static int g_fail = 0, g_ok = 0;
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32 idx, VstIntPtr, void*, float)
 {
-    if (op == audioMasterAutomate && idx >= 0 && idx < NPARAMS) g_automate[idx]++;
+    if (op == audioMasterAutomate && idx >= 0 && idx < NTOTAL) g_automate[idx]++;
     if (op == audioMasterVersion) return 2400;
     return 0;
 }
@@ -180,9 +184,9 @@ static void testIdentity(const std::string& data)
     CHECK(text(e, effGetEffectName, 0) == AC_EXPECT_NAME, "name \"%s\"", text(e, effGetEffectName, 0).c_str());
     CHECK(text(e, effGetVendorString, 0) == id["vendor"], "vendor");
     const int released = std::stoi(id["params"]);
-    CHECK(released == 24 && e->numParams == NPARAMS && NPARAMS == released + 5, "%d parameters", e->numParams);
+    CHECK(released == 24 && e->numParams == NTOTAL && NPARAMS == released + 5 && NTOTAL == NPARAMS + 46, "%d parameters", e->numParams);
     CHECK(e->numInputs == 0 && e->numOutputs == 2, "channels");
-    CHECK(e->numPrograms == std::stoi(id["programs"]), "%d programs", e->numPrograms);
+    CHECK(std::stoi(id["programs"]) == 0 && e->numPrograms == kFactory + kFavSlots, "%d programs", e->numPrograms);   // new in 2.0
     CHECK((e->flags & effFlagsIsSynth) && (e->flags & effFlagsProgramChunks) && (e->flags & effFlagsCanReplacing), "flags %x", e->flags);
     CHECK(e->dispatcher(e, effGetPlugCategory, 0, 0, nullptr, 0) == std::stol(id["category"]), "category");
     CHECK(e->dispatcher(e, effGetVendorVersion, 0, 0, nullptr, 0) == 2000, "version");
@@ -278,8 +282,8 @@ static void testParameters()
     CHECK(std::fabs(ac_dbg_value(e, tune) - 420.f) < 1e-3f, "TUNE after the nudge: %f", ac_dbg_value(e, tune));
     e->setParameter(e, tune, std::nanf("")); render(e, 128);
     CHECK(std::isfinite(e->getParameter(e, tune)) && std::isfinite(ac_dbg_value(e, tune)), "a NaN is refused");
-    CHECK(e->getParameter(e, -1) == 0 && e->getParameter(e, NPARAMS) == 0, "out of range reads");
-    e->setParameter(e, -1, 1); e->setParameter(e, NPARAMS, 1);
+    CHECK(e->getParameter(e, -1) == 0 && e->getParameter(e, NTOTAL) == 0, "out of range reads");
+    e->setParameter(e, -1, 1); e->setParameter(e, NTOTAL, 1);
     close(e);
 }
 
@@ -655,6 +659,206 @@ static void testState(const std::string& data)
     close(b);
 }
 
+// ---- presets and the naming keyboard -------------------------------------------------------------------------------
+static std::string g_folder;   // the plugin folder the preset file goes to (MPC_PLUGIN_FOLDER)
+
+static std::string progName(AEffect* e, int i)
+{
+    char b[64] = {0};
+    e->dispatcher(e, effGetProgramNameIndexed, i, 0, b, 0);
+    return b;
+}
+static int program(AEffect* e) { return (int)e->dispatcher(e, effGetProgram, 0, 0, nullptr, 0); }
+static void pick(AEffect* e, int p) { ac_dbg_no_guards(e); e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); ac_dbg_tick(e); }
+static int local(const std::string& key)
+{
+    for (int i = NPARAMS; i < NTOTAL; i++) if (key == kLocalKeys[i - NPARAMS]) return i;
+    std::printf("no local param %s\n", key.c_str()); std::exit(2);
+}
+static void press(AEffect* e, const std::string& key)   // one tap: down, and the worker releases it
+{
+    ac_dbg_no_guards(e);
+    e->setParameter(e, local(key), 1.f);
+    ac_dbg_tick(e);
+}
+static void type(AEffect* e, const std::string& text)
+{
+    for (char c : text)
+        press(e, c == ' ' ? std::string("kb_space") : c == '-' ? std::string("kb_dash") : std::string("kb_") + (char)std::tolower(c));
+}
+static std::string typed(AEffect* e) { return disp(e, kFavName); }
+static void clearName(AEffect* e) { for (int i = 0; i < 24; i++) press(e, "kb_bksp"); }
+static bool kbOpen(AEffect* e) { return e->getParameter(e, kKbOpen) >= 0.5f; }
+static std::vector<float> sound(AEffect* e) { std::vector<float> v; for (int i = 0; i < NPARAMS; i++) v.push_back(e->getParameter(e, i)); return v; }
+
+static void testPresets()
+{
+    std::printf("== factory presets\n");
+    const std::string file = g_folder + "/acid303-presets.dat";
+    std::remove(file.c_str());
+    {
+        AEffect* e = open();
+        for (int p = 0; p < kFactory; p++) CHECK(progName(e, p) == kFactoryPresets[p].name, "program %d is %s", p, progName(e, p).c_str());
+        CHECK(progName(e, kFactory) == "U01 --" && progName(e, kFactory + kFavSlots - 1) == "U64 --", "user slots (%s)", progName(e, kFactory).c_str());
+        close(e);
+    }
+    double lowest = 1e9, highest = -1e9;
+    for (int p = 0; p < kFactory; p++)
+    {
+        AEffect* e = open();
+        std::mt19937 r((unsigned)p);
+        pick(e, p == 0 ? 1 : 0);
+        for (int i = 0; i < NPARAMS; i++) e->setParameter(e, i, plainRandom(r, i));
+        const float vol = e->getParameter(e, idx("volume")), q = e->getParameter(e, idx("quality"));
+        for (auto& a : g_automate) a = 0;
+        pick(e, p);
+        CHECK(program(e) == p, "picked %d", p);
+        CHECK(e->getParameter(e, idx("volume")) == vol && e->getParameter(e, idx("quality")) == q, "%s leaves VOLUME and QUALITY", kFactoryPresets[p].name);
+        std::map<std::string, std::string> want;
+        for (const std::string& f : split(kFactoryPresets[p].state, ';'))
+            if (!f.empty()) want[f.substr(0, f.find('='))] = f.substr(f.find('=') + 1);
+        for (int i = 0; i < NPARAMS; i++)
+        {
+            if (!(kPresetParams >> i & 1)) continue;
+            const param_t& s = PARAMS[i];
+            float plain = s.nopts ? std::round(s.def * (s.nopts - 1)) : s.min + s.def * (s.max - s.min);
+            if (want.count(s.key))
+            {
+                if (s.nopts) { for (int o = 0; o < s.nopts; o++) if (want[s.key] == s.opts[o]) plain = (float)o; }
+                else plain = std::stof(want[s.key]);
+            }
+            CHECK(std::fabs(expectedPlain(i, e->getParameter(e, i)) - plain) < 1e-3f, "%s: %s is %f, want %f", kFactoryPresets[p].name, s.key,
+                  expectedPlain(i, e->getParameter(e, i)), plain);
+            CHECK(g_automate[i] >= 1, "%s: the host hears of %s", kFactoryPresets[p].name, s.key);
+        }
+        e->setParameter(e, idx("volume"), .7f);
+        e->setParameter(e, idx("quality"), .5f);
+        const std::vector<Ev> line = {{0, 0x90, 36, 80}, {5000, 0x80, 36, 0}, {5500, 0x90, 48, 120}, {11000, 0x90, 39, 80},
+                                      {11500, 0x80, 48, 0}, {16000, 0x80, 39, 0}, {16500, 0x90, 36, 120}, {21000, 0x80, 36, 0}};
+        const auto x = render(e, 22050, line);
+        double peak = 0;
+        for (float v : x) peak = std::max(peak, (double)std::fabs(v));
+        const double db = 20 * std::log10(rms(x, 0, 22050) + 1e-12);
+        if (std::getenv("AC_LEVELS")) std::printf("  %-20s %6.1f dBFS rms, peak %.2f\n", kFactoryPresets[p].name, db, peak);
+        CHECK(sane(x) && peak < 0.99 && db > -50, "%s plays (%.1f dB, peak %.2f)", kFactoryPresets[p].name, db, peak);
+        lowest = std::min(lowest, db);
+        highest = std::max(highest, db);
+        close(e);
+    }
+    CHECK(highest - lowest < 24, "factory presets within 24 dB of each other (%.1f .. %.1f)", lowest, highest);
+
+    std::printf("== picking, state loads and the host's re-pick\n");
+    {
+        AEffect* e = open();
+        pick(e, 3);
+        e->setParameter(e, idx("cutoff"), .9f);
+        pick(e, 3);
+        CHECK(e->getParameter(e, idx("cutoff")) == .9f, "picking the picked preset keeps the edits");
+        const auto saved = chunk(e);
+        AEffect* f = open();
+        CHECK(setChunk(f, saved) == 1, "loads");
+        f->dispatcher(f, effSetProgram, 0, 3, nullptr, 0);   // the host's re-pick, right away
+        CHECK(f->getParameter(f, idx("cutoff")) == .9f && program(f) == 3, "the re-pick after a load leaves the project's sound");
+        const std::string old = readFile(std::string("tests/data/legacy-1.0.2-edited.chunk"));
+        AEffect* g = open();
+        setChunk(g, std::vector<uint8_t>(old.begin(), old.end()));
+        const auto loaded = sound(g);
+        g->dispatcher(g, effSetProgram, 0, 5, nullptr, 0);
+        CHECK(sound(g) == loaded, "also after a 1.0.2 state");
+        pick(g, 6);
+        CHECK(sound(g) != loaded, "later picks load");
+        close(e); close(f); close(g);
+    }
+
+    std::printf("== saving and deleting with the keyboard\n");
+    {
+        AEffect* e = open();
+        pick(e, 4);
+        CHECK(!kbOpen(e), "closed");
+        type(e, "zz");
+        CHECK(ac_dbg_presets(e) == 0, "keys do nothing while it is closed");
+        e->setParameter(e, idx("cutoff"), .23f);
+        press(e, "fav_add");
+        CHECK(kbOpen(e) && typed(e) == std::string(kFactoryPresets[4].name) + "_", "SAVE opens it on the preset's name (%s)", typed(e).c_str());
+        CHECK(e->getParameter(e, local("fav_add")) == 0, "the button falls back");
+        e->setParameter(e, idx("cutoff"), .88f);   // the sound was taken when SAVE was pressed
+        clearName(e);
+        type(e, "my acid 2");
+        CHECK(typed(e) == "My Acid 2_", "capitals at the start and after spaces (%s)", typed(e).c_str());
+        press(e, "kb_shift"); type(e, "x");
+        CHECK(typed(e) == "My Acid 2X_", "SHIFT flips the next letter (%s)", typed(e).c_str());
+        press(e, "kb_bksp");
+        ac_dbg_no_guards(e);
+        const int q = local("kb_q");
+        e->setParameter(e, q, 1.f); e->setParameter(e, q, 0.f); e->setParameter(e, q, 1.f); ac_dbg_tick(e);
+        CHECK(typed(e) == "My Acid 2q_", "one tap reported twice types once (%s)", typed(e).c_str());
+        press(e, "kb_bksp");
+        press(e, "kb_save");
+        CHECK(!kbOpen(e) && ac_dbg_presets(e) == 1, "SAVE stores and closes (%d)", ac_dbg_presets(e));
+        CHECK(program(e) == kFactory && progName(e, kFactory) == "U01 My Acid 2", "and is picked: %d %s", program(e), progName(e, kFactory).c_str());
+        const float vol = .4f;
+        pick(e, 1);
+        e->setParameter(e, idx("volume"), vol);
+        pick(e, kFactory);
+        CHECK(std::fabs(e->getParameter(e, idx("cutoff")) - .23f) < 1e-5f, "the saved sound comes back (%f)", e->getParameter(e, idx("cutoff")));
+        CHECK(e->getParameter(e, idx("volume")) == vol, "VOLUME stays");
+        press(e, "fav_add");
+        CHECK(typed(e) == "My Acid 2_", "a user preset's own name (%s)", typed(e).c_str());
+        e->setParameter(e, idx("cutoff"), .6f);
+        press(e, "kb_cancel");
+        CHECK(!kbOpen(e) && ac_dbg_presets(e) == 1, "CANCEL saves nothing");
+        press(e, "fav_add"); press(e, "kb_save");
+        CHECK(ac_dbg_presets(e) == 1 && program(e) == kFactory, "the same name overwrites");
+        pick(e, 0); pick(e, kFactory);
+        CHECK(std::fabs(e->getParameter(e, idx("cutoff")) - .6f) < 1e-5f, "with the new sound");
+        press(e, "fav_add"); clearName(e); type(e, "abcdefghijklmnopqrstuvwxyz");
+        CHECK((int)typed(e).size() == kFavNameMax + 1, "at most %d characters (%s)", kFavNameMax, typed(e).c_str());
+        press(e, "kb_cancel");
+
+        AEffect* f = open();
+        CHECK(ac_dbg_presets(f) == 1 && progName(f, kFactory) == "U01 My Acid 2", "a new instance reads the file");
+        press(f, "fav_add"); clearName(f); type(f, "second"); press(f, "kb_save");
+        press(e, "fav_add"); clearName(e); type(e, "third"); press(e, "kb_save");   // e has not seen f's yet
+        CHECK(ac_dbg_presets(e) == 3 && progName(e, kFactory + 1) == "U02 Second" && progName(e, kFactory + 2) == "U03 Third",
+              "two instances keep each other's saves (%d: %s, %s)", ac_dbg_presets(e), progName(e, kFactory + 1).c_str(), progName(e, kFactory + 2).c_str());
+        ac_dbg_tick(f);
+        CHECK(progName(f, kFactory + 2) == "U03 Third", "the other instance picks the change up");
+        pick(e, 2); press(e, "fav_del");
+        CHECK(ac_dbg_presets(e) == 3, "DELETE on a factory preset does nothing");
+        pick(e, kFactory + 1); press(e, "fav_del");
+        CHECK(ac_dbg_presets(e) == 2 && progName(e, kFactory + 1) == "U02 --", "DELETE removes the picked one (%s)", progName(e, kFactory + 1).c_str());
+        press(e, "fav_del");
+        CHECK(ac_dbg_presets(e) == 2, "a free slot: nothing to delete");
+
+        // a state saved with the keyboard open and a button down presses nothing and opens nothing
+        pick(e, kFactory);
+        ac_dbg_no_guards(e);
+        e->setParameter(e, local("fav_add"), 1.f); ac_dbg_tick(e);
+        e->setParameter(e, local("fav_del"), 1.f);   // not yet released
+        const auto held = chunk(e);
+        ac_dbg_tick(e);
+        const int before = ac_dbg_presets(e);
+        AEffect* g = open();
+        setChunk(g, held); ac_dbg_tick(g); ac_dbg_tick(g);
+        CHECK(!kbOpen(g) && ac_dbg_presets(g) == before, "loading it presses nothing (%d, %d)", kbOpen(g), ac_dbg_presets(g));
+        close(e); close(f); close(g);
+    }
+    {
+        std::ofstream(file, std::ios::binary) << "A303PRESETS 1\n0\tGood\tcutoff=2;\n999\tx\ty=1;\n-1\t\t\njunk\n1\t"
+                                              << std::string(5000, 'n') << "\tcutoff=1;\n2\tNo state\t\n3\tOdd\x01 name\tzz=1;cutoff=9;\n";
+        AEffect* e = open();
+        CHECK(ac_dbg_presets(e) == 2 && progName(e, kFactory + 3) == "U04 Odd name", "a damaged file: what parses (%d)", ac_dbg_presets(e));
+        pick(e, kFactory + 3);
+        CHECK(std::fabs(e->getParameter(e, idx("cutoff")) - .9f) < 1e-5f, "unknown keys skipped");
+        close(e);
+        std::ofstream(file, std::ios::binary) << std::string(100000, '\xff');
+        e = open();
+        CHECK(ac_dbg_presets(e) == 0, "noise: no presets");
+        close(e);
+        std::remove(file.c_str());
+    }
+}
+
 static void testRandom()
 {
     std::printf("== random input\n");
@@ -686,6 +890,9 @@ static void testThreads(const std::string& data)
     AEffect* e = open();
     const std::string old = readFile(data + "/legacy-1.0.2-edited.chunk");
     std::atomic<bool> stop{false};
+    std::thread worker([&] {   // the plugin's worker passes
+        while (!stop.load()) { ac_dbg_tick(e); std::this_thread::yield(); }
+    });
     std::thread ui([&] {
         std::mt19937 r(9);
         const auto saved = chunk(e);
@@ -697,6 +904,9 @@ static void testThreads(const std::string& data)
             disp(e, i);
             if (r() % 200 == 0) setChunk(e, saved);
             if (r() % 200 == 0) setChunk(e, std::vector<uint8_t>(old.begin(), old.end()));
+            if (r() % 50 == 0) { ac_dbg_no_guards(e); e->dispatcher(e, effSetProgram, 0, (VstIntPtr)(r() % (kFactory + 4)), nullptr, 0); }
+            if (r() % 10 == 0) { const int k = NPARAMS + (int)(r() % (NTOTAL - NPARAMS)); ac_dbg_no_guards(e); e->setParameter(e, k, 1.f); e->setParameter(e, k, 0.f); disp(e, kFavName); }
+            if (r() % 50 == 0) { char n[64]; e->dispatcher(e, effGetProgramNameIndexed, (VstInt32)(r() % (kFactory + kFavSlots)), 0, n, 0); }
             std::this_thread::yield();
         }
     });
@@ -705,6 +915,7 @@ static void testThreads(const std::string& data)
         ok = sane(render(e, 256, {{0, 0x90, (uint8_t)(36 + k % 12), 100}, {10, 0xB0, 20, (uint8_t)(k % 128)}, {200, 0x80, (uint8_t)(36 + k % 12), 0}}));
     stop = true;
     ui.join();
+    worker.join();
     CHECK(ok, "finite");
     close(e);
 }
@@ -713,12 +924,15 @@ int main(int argc, char** argv)
 {
     const std::string data = argc > 1 ? argv[1] : "tests/data";
     const bool threadsOnly = argc > 2 && std::string(argv[2]) == "threads";
+    g_folder = argc > 3 ? argv[3] : "build/test";
+    setenv("MPC_PLUGIN_FOLDER", g_folder.c_str(), 1);
     if (!threadsOnly)
     {
         testIdentity(data);
         testParameters();
         testControllers();
         testNewControls();
+        testPresets();
         testState(data);
         testSound();
         testRandom();

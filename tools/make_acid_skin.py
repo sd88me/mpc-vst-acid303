@@ -64,7 +64,7 @@ class Page:
         self.values = values
         self.ink = Image.new("RGBA", (W * TS, H * TS), (0, 0, 0, 0))
         self.draw = ImageDraw.Draw(self.ink)
-        self.scene = {"size": [W, H], "wells": [], "seams": [108], "knobs": [], "switches": [], "keys": [],
+        self.scene = {"size": [W, H], "wells": [], "seams": [108], "knobs": [], "switches": [], "keys": [], "buttons": [],
                       "plates": [], "face": [10, 9, 1270, 602]}
         self.groups = []
 
@@ -146,6 +146,10 @@ class Page:
     def key(self, key, cx, cy, label, w=104, h=40):
         self.scene["keys"].append({"key": key, "x": cx, "y": cy, "w": w, "h": h, "label": label, "on": self.values[key] >= 0.5})
 
+    def button(self, key, cx, cy, label, w=104, h=40, style="grey", size=17):
+        """A momentary key (the preset buttons, the keyboard): not on the Q-Links."""
+        self.scene["buttons"].append({"key": key, "x": cx, "y": cy, "w": w, "h": h, "label": label, "style": style, "size": size})
+
     def qlinks(self, *groups):
         """Each group: (its parameter keys, its frame)."""
         self.groups = [(list(keys), list(frame)) for keys, frame in groups]
@@ -193,6 +197,23 @@ def toggle_shadow(canvas, cx, cy):
     canvas.alpha_composite(v1.soft_shadow(canvas.size, box, 2, 150, (1, 2)))
 
 
+def button_sprite(b, pressed):
+    """1.0.2's keycap for a momentary key: grey (or red) at rest, lit red while pressed; cut close to the cap, so that
+    keys set side by side do not share touch areas."""
+    im = v1.keycap_sprite(pressed, b["w"], b["h"], "")
+    if b["style"] == "grey" and not pressed:
+        alpha = im.getchannel("A")
+        im = im.convert("L").point(lambda v: min(255, int(v * 1.1 + 14))).convert("RGBA")
+        im.putalpha(alpha)
+    d = ImageDraw.Draw(im)
+    d.text((im.width / 2, im.height / 2 + (2 * v1.SS if pressed else 0)), b["label"], anchor="mm", fill=(255, 255, 255, 255),
+           font=ImageFont.truetype(os.path.join(ASSETS, LABEL_FONT), int(round(b["size"] * WIDE * v1.SS))),
+           stroke_width=int(0.35 * v1.SS), stroke_fill=(255, 255, 255, 255))
+    cw, ch = (b["w"] + 10) * v1.SS, (b["h"] + 12) * v1.SS
+    x, y = (im.width - cw) // 2, (im.height - ch) // 2
+    return im.crop((x, y, x + cw, y + ch))
+
+
 def add_controls(canvas, scene):
     """The controls in the positions the scene holds: 1.0.2's knobs and keycaps as that skin drew them, Model-72's
     toggle."""
@@ -206,6 +227,8 @@ def add_controls(canvas, scene):
         place(canvas, toggle_sprite(positions[s["position"]]), s["x"], s["y"])
     for k in scene["keys"]:
         place(canvas, v1.keycap_sprite(k["on"], k["w"], k["h"], k["label"]), k["x"], k["y"])
+    for b in scene["buttons"]:
+        place(canvas, button_sprite(b, False), b["x"], b["y"])
 
 
 def case(name, page, samples):
@@ -228,7 +251,7 @@ def mock(opt):
     values["devil_fish"] = values["distortion"] = 1.0
     previews = os.path.join(ROOT, "docs", "skin-preview")
     os.makedirs(previews, exist_ok=True)
-    for name, draw in skin_pages.TABS:
+    for name, draw in skin_pages.TABS + [skin_pages.KEYBOARD]:
         if opt.tab and name != opt.tab:
             continue
         slug = name.lower().replace(" ", "-")
@@ -243,6 +266,9 @@ def mock(opt):
         im = canvas.convert("RGB").resize((W, H), Image.LANCZOS)
         out = os.path.join(previews, "mock-%s.png" % slug)
         im.save(out, optimize=True)
+        print(out)
+        if not page.groups:
+            continue
         # the same with the Q-Link groups outlined
         d = ImageDraw.Draw(im)
         for i, (x0, y0, x1, y1) in enumerate(frame for _, frame in page.groups):
@@ -250,7 +276,6 @@ def mock(opt):
             d.rectangle((x0, y0, x0 + 24, y0 + 20), fill=(0, 190, 255))
             d.text((x0 + 12, y0 + 10), str(i + 1), font=ImageFont.truetype(os.path.join(ASSETS, LABEL_FONT), 15), fill=(0, 0, 0), anchor="mm")
         im.save(os.path.join(previews, "mock-%s-qlinks.png" % slug), optimize=True)
-        print(out)
 
 
 if __name__ == "__main__":
