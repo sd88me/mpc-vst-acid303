@@ -190,22 +190,35 @@ What was changed, all in `src/lemus/` (the git history has one commit per step):
 - **Leaner downsampling:** shorter oscillator downsampling filters, with a delay that keeps the original's timing
   between oscillator and envelopes.
 
-These changes date from 1.x. With the distortion off, 2.0 renders as 1.0.2 does (80 dB or more under the signal, both
+These changes, and the percentages in this section, date from 1.x. With the distortion off, 2.0 renders as 1.0.2 does (80 dB or more under the signal, both
 CPUs), except where a note starts as the previous one ends.
 
 ## CPU
 
-The figures below were measured with the 1.x build of the same voice (`tools/bench.sh` of mpc-vst-plugins, one
-instance, 44.1 kHz). **2.0 has not been benchmarked yet.** With the distortion on, it took about 9 % (ECO) to 14 % (HQ)
-more render time on a PC.
+2.0.0, measured on a Force (32-bit) and an MPC Live III (64-bit): one instance at 44.1 kHz, with `tools/bench.sh` of
+mpc-vst-plugins changed to leave a short gap between notes. Figures are percentages of one audio block on one core,
+**average / 99th percentile**.
 
-- **Force, ECO:** about 33 % of a core; steady playing about 19 % of an audio block on average and 28-34 % at the 99th
-  percentile (the bench's WARN band): one or two instances alongside a normal project. HQ about 43 % of a core. A
-  random sweep of every control with all the mods on reached 42-50 % p99.
-- **MPC Live III, HQ:** about 8.5 % of an audio block while playing, 15 % at the 99th percentile, 17 % worst block.
-- An idle instance costs under 2 %: the voice sleeps half a second after the last note.
+| Playing single notes | Force | MPC Live III |
+|---|---|---|
+| AUTO (ECO on the Force, HQ on the Live III) | 20 / 43 | 9 / 16 |
+| AUTO, distortion on | 22 / 45 | 10 / 17 |
+| HQ | 28 / 51 | 9 / 16 |
+| HQ, distortion on | 32 / 55 | 10 / 17 |
+| ECO | 20 / 43 | 7 / 13 |
+| AUTO, Devil Fish on | 23 / 47 | 10 / 17 |
+| AUTO, Devil Fish and distortion on | 25 / 54 | 12 / 19 |
 
-If a project glitches, use ECO and fewer instances.
+- **Worst single block while playing:** up to 74 % on the Force, 24 % on the Live III.
+- **Sweeping many controls at once:** the 99th percentile reached about 70 % on the Force, with worst blocks of 86-106 %,
+  so heavy knob movement there can click. On the Live III it was 21 %, worst 27 %.
+- **Idle:** about 2 % on the Force and under 1 % on the Live III; the voice sleeps half a second after the last note.
+- **Against 1.0.2** in the same test: averages within 2 points; the 99th percentile while playing 2-4 points higher,
+  and about 10 points higher in the control sweep on the Force.
+
+By the bench's limits (99th percentile up to 15 % passes, up to 35 % is a warning) the Live III is in the warning band
+and the Force is over it. On a Force, use one instance, leave QUALITY on AUTO or ECO, and use fewer instances of other
+heavy plugins if a project glitches.
 
 ## Building
 

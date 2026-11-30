@@ -135,7 +135,8 @@ and a one-folder zip without the `.xpl` files. Notes: `docs/RELEASE-NOTES-2.0.0.
 removed (it built the wrapper version). `docs/device-*.png` stay: the plugin catalog links to them.
 
 Still open:
-- CPU not measured on a device for 2.0 (`BENCH=` adds a Gen1 result to the armv7 zip).
+- CPU measured after the release (README). The Force's peaks are higher than 1.0.2's, worst in a control sweep: not yet
+  looked into. The published armv7 zip carries no bench result (`BENCH=` adds one).
 - Never run: the Force; the zips' own `install.sh`; save, restart, reload of a project.
 - The font licences (`skin/assets/FONTS.md`) are to be confirmed.
 - `tested.json` for 2.0.
