@@ -128,3 +128,4 @@ key; the sub oscillator is one knob; the second tab carries the distortion.
   and layout. Offline tests and the sound comparison pass. Mock-ups waiting for approval.
 - 2026-11-30: mock-ups approved. Working skin built and validated offline for the release and beta folders. Not yet on a
   device.
+- 2026-11-30: beta installed on the Live III; the MPC loaded it (arm64) after the restart. Device checks pending.
