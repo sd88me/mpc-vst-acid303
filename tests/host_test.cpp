@@ -443,6 +443,19 @@ static void testNewControls()
         CHECK(rms(run({{"distortion", 1.f}, {"volume", 0.f}}), 4410, 22050) < 2e-5, "VOLUME at 0 is silent");
     }
     CHECK(differ(on, run({{"distortion", 1.f}, {"dist_drive", 1.f}})) > 0.05, "DIST changes the sound");
+    for (float d : {0.f, .125f, .25f, .75f, 1.f})   // ... and far less the loudness
+    {
+        const double g = rms(run({{"distortion", 1.f}, {"dist_drive", d}}), 441, 22050) / rms(on, 441, 22050);
+        CHECK(g > 0.65 && g < 1.4, "loudness at DIST %g: %g x that at 5", 10 * d, g);
+    }
+    {
+        // at 0 it is nearly clean: what is left after the best straight scaling of the clean sound is small, unlike at 10
+        auto dirt = [&](float d) {
+            const auto x = run({{"distortion", 1.f}, {"dist_drive", d}, {"dist_tone", .5f}});
+            return differ(run({{"distortion", 1.f}, {"dist_drive", 0.f}}), x);
+        };
+        CHECK(dirt(1.f) > 0.3, "DIST 10 is far from DIST 0 (%g)", dirt(1.f));
+    }
     CHECK(differ(on, run({{"distortion", 1.f}, {"dist_tone", 1.f}})) > 0.2, "TONE changes the sound");
     for (float q : {0.f, 1.f})   // HQ (4x) and ECO (2x), everything up
     {

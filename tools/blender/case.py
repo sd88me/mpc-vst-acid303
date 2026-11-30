@@ -25,7 +25,7 @@ CHAMFER = 5.0       # the case's moulded edge, px
 BOX_DEPTH = 70.0
 WELL_DEPTH = 3.0    # the sections' step
 GRID = 1.5          # face mesh vertices per pixel
-PLASTIC = (0.690, 0.682, 0.638)     # silver grey, gone a little warm with age (linear)
+PLASTIC = (0.865, 0.875, 0.890)     # silver grey, close to the 1.0.2 panel's tone (linear)
 
 
 def X(px): return (px - W / 2) / 100.0

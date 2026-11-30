@@ -2,7 +2,7 @@
 
 // A distortion pedal on the 303's output, ahead of its VOLUME as far as the sound goes (see step()), modelled stage by stage on the Boss DS-1's long-published circuit:
 //
-//   input (the 303's line level brought down to a guitar's, so DIST has its range) -> one-transistor booster (about +35 dB, lopsided clipping) -> op-amp gain stage
+//   input (the 303's line level brought down to a guitar's, and further down or up by DIST) -> one-transistor booster (about +35 dB, lopsided clipping) -> op-amp gain stage
 //   (1 + DIST x 100k / 4.7k, which only lifts what is above 72 Hz, and rolls off above 16 kHz at full) -> 2.2k into two
 //   anti-parallel 1N4148s to ground with 10 nF across them -> TONE: a low-pass (6.8k, 100 nF) and a high-pass (22 nF,
 //   6.8k) with the 20k pot between them, its wiper loaded by the 100k LEVEL pot -> output coupling.
@@ -86,7 +86,7 @@ public:
 		m_level += aSmooth * (m_levelTo - m_level);
 
 		const double fed = in / std::max(master, 1e-6);
-		double x = kInput * (fed - (lpIn += aIn * (fed - lpIn)));
+		double x = m_trim * (fed - (lpIn += aIn * (fed - lpIn)));
 		// booster: high-passed, then clipped sooner upward than downward
 		x -= (lpBoost += aBoost * (x - lpBoost));
 		x *= kBoost;
@@ -105,7 +105,7 @@ public:
 		i12 = 2 * m_g12 * A - i12;
 		i11 = 2 * m_g11 * (vNode - B) - i11;
 		double y = W - (lpOut += aOut * (W - lpOut));
-		y *= m_level * kMakeUp;
+		y *= m_level * kMakeUp * m_comp;
 
 		if (m_on)
 			m_mix = std::min(1.0, m_mix + m_mixStep);
@@ -116,7 +116,8 @@ public:
 
 private:
 	static constexpr double kPi = 3.14159265358979323846;
-	static constexpr double kInput = 0.04;                    // line to guitar level
+	static constexpr double kInput = 0.04;                    // line to guitar level, DIST at the middle
+	static constexpr double kDriveLoDb = -18, kDriveHiDb = 11.3; // the input at DIST 0 and 10, against the middle
 	static constexpr double kBoost = 56;                      // +35 dB
 	static constexpr double kR = 2.2e3, kC = 10e-9;           // R14, C10
 	static constexpr double kIs = 2.52e-9, kS = 1.752 * 0.025693; // 1N4148: saturation current, n Vt
@@ -160,6 +161,16 @@ private:
 
 	void setDrive()
 	{
+		// DIST also sets how hard the pedal is fed (kDriveLoDb below the middle, kDriveHiDb above it), so it runs from
+		// clean to further than the pedal's own pot goes.
+		const double k = 2 * m_drive - 1;
+		m_trim = kInput * std::pow(10.0, (k < 0 ? -k * kDriveLoDb : k * kDriveHiDb) / 20);
+		// and the output makes up for it, so that DIST changes the sound far more than the loudness: dB at DIST 0, 1.25,
+		// 2.5 ... 10, measured on a 303 line: about -1 dB against the clean sound at 0, level at 5, +2 dB at 10.
+		static constexpr double kComp[9] = {25.85, 12.43, 6.32, 2.42, 0, -0.93, -1.64, -2.07, -2.19};
+		const double at = std::min(m_drive * 8, 7.999);
+		const int i = int(at);
+		m_comp = std::pow(10.0, (kComp[i] + (at - i) * (kComp[i + 1] - kComp[i])) / 20);
 		const double rf = std::max(100e3 * m_drive, 100.0);
 		m_gain = rf / 4.7e3;
 		m_aFb = pole(1 / (2 * kPi * rf * 100e-12)); // C7 across the feedback resistance
@@ -189,7 +200,7 @@ private:
 	double m_h = 1 / 176400.0, m_a = 0;
 	double aIn = 0, aBoost = 0, aCouple = 0, aGain = 0, aOut = 0, aSmooth = 0, m_aFb = 1;
 	double lpIn = 0, lpBoost = 0, lpCouple = 0, lpGain = 0, lpFb = 0, lpOut = 0;
-	double vNode = 0, i12 = 0, i11 = 0, m_g12 = 0, m_g11 = 0, m_gain = 0;
+	double m_trim = 0.04, m_comp = 1, vNode = 0, i12 = 0, i11 = 0, m_g12 = 0, m_g11 = 0, m_gain = 0;
 	double m_inv[6] = {};
 	double m_drive = 0.5, m_tone = 0.5, m_level = 0.5, m_driveTo = 0.5, m_toneTo = 0.5, m_levelTo = 0.5;
 	double m_mix = 0, m_mixStep = 0;
