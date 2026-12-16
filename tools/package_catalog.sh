@@ -38,7 +38,7 @@ PY
   printf '<PLUGIN name="Acid-303" descriptiveName="Acid-303" format="VST" category="Synth" manufacturer="sd88me" version="%s" file="acid303.so" uid="41333033" isInstrument="1" fileTime="0" infoUpdateTime="0" numInputs="0" numOutputs="2" isShell="0"/>\n' "$VER" > "$st/entry.xml"
   bench=(); if [ "$cpu" = armv7 ] && [ -n "${BENCH:-}" ]; then bench=(--bench "$BENCH"); fi
   python3 "$MPC_VST/tools/release.py" --so "$st/acid303.so" --skin "$st/$DIR" --entry "$st/entry.xml" --version "$VER" "${bench[@]}" \
-    --user-data acid303-presets.dat --repo sd88me/mpc-vst-acid303 --license AGPL-3.0-only --id acid-303 \
+    --user-data acid303-presets.dat --user-data acid303-skin.txt --repo sd88me/mpc-vst-acid303 --license AGPL-3.0-only --id acid-303 \
     --about "A circuit-modelled TB-303 bass synth with switchable Devil Fish mods (voice from Lemus), a distortion and presets." \
     -o "$st/dist" >/dev/null
   z=$(ls "$st/dist"/*.zip); cp "$z" "$out/Acid-303-$VER-mpc-$cpu.zip"

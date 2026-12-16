@@ -26,7 +26,10 @@ other software.
 
 ## New in 2.0
 
-- **A new skin:** an aged, warm gold 303-style case, the same knobs and red keys, metal toggle switches.
+- **A new skin:** an aged, silver-grey 303-style case, the same knobs and red keys, metal toggle switches.
+- **Gold or silver (2.2.0):** the GOLD / SILVER buttons at the top right change the case. Silver is the default. The choice
+  is one setting for the whole MPC, kept in `acid303-skin.txt` in the plugin folder, and projects leave it alone.
+  The gold finish is by [daslicht](https://github.com/daslicht).
 - **Distortion**, modelled on the circuit of the Boss DS-1, stage by stage.
 - **Presets:** 24 factory sounds, and your own, saved with an on-screen keyboard into MPC's PRESET menu.
 - **SUB OSC is one knob** (0 is off). The **VCO OFF** switch is gone.

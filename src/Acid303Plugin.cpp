@@ -101,7 +101,8 @@ public:
         {
             const char *key = kLocalKeys[i - NPARAMS], *name = kLocalNames[i - NPARAMS];
             mpc::Param p = i == kKbOpen ? mpc::choiceParam(key, name, {"OFF", "ON"}, 0)
-                                        : mpc::intParam(key, name, 0, i == kFavName ? 1023 : 1, 0);
+                          : i == kSkin ? mpc::choiceParam(key, name, {"GOLD", "SILVER"}, kSilver)
+                                       : mpc::intParam(key, name, 0, i == kFavName ? 1023 : 1, 0);
             p.automatable = false;
             addParam(p);
         }
@@ -110,6 +111,9 @@ public:
         // (Not mpc::contentPath(): a function-local static std::string segfaults at dlclose.)
         const std::string folder = mpc::detail::computePluginFolder();
         if (!folder.empty()) user_.open(folder + "/acid303-presets.dat");
+        if (!folder.empty()) skinFile_ = folder + "/acid303-skin.txt";
+        skin_.store(readSkin());
+        values_[(size_t)kSkin]->store(param(kSkin).toNormalised((float)skin_.load()), std::memory_order_relaxed);
         reloadPresets();
         engine_ = new Inst(); // prepares both voices (0.6 s of warm-up each)
         pending_.store(allBits());
@@ -174,6 +178,16 @@ public:
     {
         if (index >= NPARAMS && index < NTOTAL)
         {
+            if (index == kSkin) // one setting for the whole MPC: a project load leaves it alone (the worker puts it back)
+            {
+                const int v = plain >= 0.5f ? kSilver : 0;
+                if (!loading_.load() && v != skin_.load())
+                {
+                    skin_.store(v);
+                    skinDirty_.store(true);
+                }
+                return;
+            }
             if (!loading_.load()) pressed(index, plain); // a saved state restores values, it presses nothing
             return;
         }
@@ -206,7 +220,7 @@ public:
             out = kbName_ + "_";
             return true;
         }
-        if (index >= NPARAMS && index != kKbOpen)
+        if (index >= NPARAMS && index != kKbOpen && index != kSkin)
         {
             out.clear();
             return true;
@@ -285,6 +299,11 @@ public:
             push(kFavName, (float)counter_);
             display_ = true;
         }
+        if (skinDirty_.exchange(false))
+            writeSkin(skin_.load());
+        else if (force || ticks_ % 100 == 0) // another instance switched it
+            skin_.store(readSkin());
+        if (!loading_.load() && (int)std::lround(get(kSkin)) != skin_.load()) push(kSkin, (float)skin_.load());
         // Never periodically: a display update re-lists the programs and closes the PRESET menu.
         if (display_ && (force || now - lastDisplay_ >= 100))
         {
@@ -343,6 +362,30 @@ public:
 private:
     struct Change { bool save; int slot; std::string name, state; }; // save: name + state; else delete slot (named name)
 
+    int readSkin() const // no file yet, or unreadable: silver
+    {
+        FILE* f = skinFile_.empty() ? nullptr : std::fopen(skinFile_.c_str(), "r");
+        if (!f) return skinFile_.empty() ? skin_.load() : kSilver;
+        const int c = std::fgetc(f);
+        std::fclose(f);
+        return c == 'g' ? 0 : kSilver;
+    }
+
+    void writeSkin(int v) const
+    {
+        if (skinFile_.empty()) return;
+        if (FILE* f = std::fopen(skinFile_.c_str(), "w"))
+        {
+            std::fputs(v == kSilver ? "silver\n" : "gold\n", f);
+            std::fclose(f);
+        }
+    }
+
+    static constexpr int kSilver = 1;
+    std::string skinFile_;
+    std::atomic<int> skin_{kSilver};
+    std::atomic<bool> skinDirty_{false};
+
     // Set a value the plugin owns and tell the host, without parameterChanged.
     void push(int index, float plain)
     {
@@ -353,7 +396,7 @@ private:
     // A preset button or a key (parameter thread). Momentary: the worker puts it back to 0.
     void pressed(int index, float plain)
     {
-        if (index == kFavName || index == kKbOpen) return; // the plugin's own
+        if (index == kFavName || index == kKbOpen || index == kSkin) return; // the plugin's own, or a setting (not a key)
         const int local = index - NPARAMS;
         if (plain < 0.5f)
         {

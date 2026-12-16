@@ -184,7 +184,7 @@ static void testIdentity(const std::string& data)
     CHECK(text(e, effGetEffectName, 0) == AC_EXPECT_NAME, "name \"%s\"", text(e, effGetEffectName, 0).c_str());
     CHECK(text(e, effGetVendorString, 0) == id["vendor"], "vendor");
     const int released = std::stoi(id["params"]);
-    CHECK(released == 24 && e->numParams == NTOTAL && NPARAMS == released + 6 && NTOTAL == NPARAMS + 46, "%d parameters", e->numParams);
+    CHECK(released == 24 && e->numParams == NTOTAL && NPARAMS == released + 6 && NTOTAL == NPARAMS + 47, "%d parameters", e->numParams);
     CHECK(e->numInputs == 0 && e->numOutputs == 2, "channels");
     CHECK(std::stoi(id["programs"]) == 0 && e->numPrograms == kFactory + kFavSlots, "%d programs", e->numPrograms);   // new in 2.0
     CHECK((e->flags & effFlagsIsSynth) && (e->flags & effFlagsProgramChunks) && (e->flags & effFlagsCanReplacing), "flags %x", e->flags);
@@ -720,6 +720,25 @@ static void testPresets()
     std::printf("== factory presets\n");
     const std::string file = g_folder + "/acid303-presets.dat";
     std::remove(file.c_str());
+    {
+        std::remove((g_folder + "/acid303-skin.txt").c_str());
+        AEffect* e = open();
+        const int skin = local("skin");
+        CHECK(disp(e, skin) == "SILVER", "the skin starts SILVER (%s)", disp(e, skin).c_str());
+        const auto silverState = chunk(e);
+        e->setParameter(e, skin, 0.f);
+        ac_dbg_tick(e);
+        CHECK(e->getParameter(e, skin) == 0.f && disp(e, skin) == "GOLD", "the skin choice is a setting (%s)", disp(e, skin).c_str());
+        pick(e, 1);
+        CHECK(e->getParameter(e, skin) == 0.f, "a preset leaves it");
+        AEffect* f = open();
+        CHECK(f->getParameter(f, skin) == 0.f, "a new instance has the same skin");
+        setChunk(f, silverState);
+        ac_dbg_tick(f);
+        CHECK(f->getParameter(f, skin) == 0.f, "a project load leaves it alone");
+        close(e); close(f);
+        std::remove((g_folder + "/acid303-skin.txt").c_str());
+    }
     {
         AEffect* e = open();
         for (int p = 0; p < kFactory; p++) CHECK(progName(e, p) == kFactoryPresets[p].name, "program %d is %s", p, progName(e, p).c_str());
