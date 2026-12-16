@@ -16,6 +16,15 @@ static std::vector<float> render(const Scenario &sc, double secs = 6)
 {
 	Voice v;
 	v.prepare(48000);
+	if (const char *m = getenv("TB_MODEL")) {
+		// The plugin's MODEL switch: the unit of that model, TM3 at the service notes' 2.0 ms
+		// for model 2 and up, as the plugin ships it (vst/engine.cpp's apply()).
+		const int model = atoi(m);
+		tb303::Calibration cal = tb303::unitCalibration(model);
+		if (model >= 2)
+			cal.vcfRingHz = 500;
+		v.setCalibration(cal);
+	}
 	Controls c0 = sc.c;
 	if (getenv("TB_DF")) {
 		// time mode with the Devil Fish on and its audio-rate mods in use
