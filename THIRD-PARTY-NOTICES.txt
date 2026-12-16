@@ -4,7 +4,7 @@ Acid-303 is free software under the GNU Affero General Public License, version 3
 https://github.com/sd88me/mpc-vst-acid303 (each release's tag is the corresponding source).
 
 Lemus TB-303 voice (AGPL-3.0)
-  https://github.com/lemus-dev/lemus   v0.1.3, machines/tb303
+  https://github.com/lemus-dev/lemus   v0.1.3, machines/tb303; model 2 calibration from ro-mono-303 v0.3.1
   The circuit model of the voice, with the Devil Fish mods (src/lemus/). Modified for Acid-303: see README.md and the
   git history. src/lemus/distortion.h is Acid-303's own.
 

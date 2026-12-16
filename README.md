@@ -105,7 +105,7 @@ Put Acid-303 on a plugin track, then play it from pads, a keyboard or the MPC se
   2. Ride CUTOFF.
   3. Turn up ACCENT to make the accented notes shout.
 - **MIDI control:** CC 20 cutoff, 21 resonance, 22 env mod, 23 decay, 24 accent, 25 tune, 26 volume, 27 wave,
-  28 accent hold, 29 quality. NRPN n sets parameter n.
+  28 accent hold, 29 quality. NRPN n sets parameter n; NRPN 29 is the MODEL switch (OFF = model 1, ON = model 2).
 
 **QUALITY:** leave it on **AUTO** (ECO on 32-bit devices, HQ on 64-bit ones).
 
@@ -133,7 +133,16 @@ name, its id and its parameter numbers.
 ## Where the voice comes from
 
 The voice is the TB-303 machine from **[Lemus](https://github.com/lemus-dev/lemus)** (v0.1.3, `machines/tb303`), an
-instrument host by the Lemus authors. It is played from MIDI or from the MPC's own sequencer.
+instrument host by the Lemus authors, carrying the accuracy work Lemus shipped after v0.1.3 — the model 2 of
+ro-mono-303 v0.3.1 — behind the MODEL switch. It is played from MIDI or from the MPC's own sequencer.
+
+The voice carries two model versions. **Model 1** is the simulation as it was ported here: the unit fitted to Din
+Sync's reference recordings, and what existing presets and saved projects hold. With the MODEL switch OFF — the
+default — Acid-303 makes the same sound, bit for bit, as 2.0 and earlier. **Model 2** is the unit upstream refitted
+in December 2026: every knob re-measured against the schematic's dials and the unit refitted with them, shipped with
+the filter trimmer (TM3) at the service notes' 2.0 ms, as upstream's plugin does. MODEL is parameter 29 (NRPN 29,
+OFF/ON, default OFF). The skin has no widget for it — set it with NRPN, a Q-Link or a preset; presets store it like
+any other parameter, so a project keeps the model it was saved with.
 
 What Lemus models, and how closely it matches:
 
@@ -247,9 +256,10 @@ The parameter order is frozen in `vst/params.lock` (1.0.2's 24, then 2.0's, appe
 
 ## Credits and licence
 
-- **Voice:** [Lemus](https://github.com/lemus-dev/lemus) TB-303 machine (v0.1.3), AGPL-3.0. Acid-303 uses the voice
-  only, not Lemus's emulated sequencer CPU, so you don't need any ROM. Acid-303 is a modified version and is AGPL-3.0
-  too (`LICENSE`); its source is this repository.
+- **Voice:** [Lemus](https://github.com/lemus-dev/lemus) TB-303 machine (v0.1.3), AGPL-3.0, with its model 2
+  accuracy work (ro-mono-303 v0.3.1) behind the MODEL switch; see "Where the voice comes from". Acid-303 uses the
+  voice only, not Lemus's emulated sequencer CPU, so you don't need any ROM. Acid-303 is a modified version and is
+  AGPL-3.0 too (`LICENSE`); its source is this repository.
 - **Devil Fish:** the mods are by Robin Whittle (firstpr.com.au). Their behaviour is taken from his Devil Fish manual.
 - **Toggle switch pictures:** from [CA-72](https://github.com/idlefoundry/ca-72), Copyright 2026 Idle Foundry Ltd.,
   GPL-3.0-or-later (`skin/assets/TOGGLES.md`).
