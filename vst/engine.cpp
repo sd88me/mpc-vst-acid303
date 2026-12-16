@@ -43,6 +43,9 @@ struct Inst {
 	tb303::Voice voices[2];     // [0] HQ (Lemus's 4x), [1] ECO (2x, the prewarped ladder)
 	tb303::Voice *voice = &voices[1];
 	float vals[NPARAMS];
+	// The model version applied to the voices (the "model" parameter's position): 0 is model 1, the
+	// nominal calibration the plugin had before; old projects and presets hold no model and stay on it.
+	int modelApplied = 0;
 
 	// The voice sleeps (renders zeros) once its gate has been off and it has been silent for half a second (past the
 	// longest tail): it is a full circuit simulation even when idle. A note, or any control change, wakes it.
@@ -116,6 +119,21 @@ struct Inst {
 		c.distDrive = val("dist_drive") / 10;
 		c.distTone = val("dist_tone") / 10;
 		c.distLevel = val("dist_level") / 10;
+		// MODEL: 0 (the default, what old projects and presets hold) is model 1, the nominal
+		// calibration, as 2.0 and before. Model 2 is the unit upstream refitted in December 2026 —
+		// the knobs against their dials and more — shipped with TM3 at the service notes' 2.0 ms, as
+		// upstream's plugin does (the unit as fitted, 376.7 Hz, is what tb303render --unit gives).
+		const int model = opt("model");
+		if (model != modelApplied) {
+			modelApplied = model;
+			tb303::Calibration cal;
+			if (model == 1) {
+				cal = tb303::unitCalibration(tb303::kLatestModel);
+				cal.vcfRingHz = 500;
+			}
+			for (auto &v : voices)
+				v.setCalibration(cal);
+		}
 		for (auto &v : voices)
 			v.setControls(c);
 		sendLines();

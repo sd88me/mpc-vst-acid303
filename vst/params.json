@@ -231,6 +231,15 @@
    "min": 0,
    "max": 10,
    "default": 5
+  },
+  {
+   "key": "model",
+   "name": "Model",
+   "options": [
+    "OFF",
+    "ON"
+   ],
+   "default": "OFF"
   }
  ],
  "sections": [
