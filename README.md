@@ -225,6 +225,10 @@ mpc-vst-plugins changed to leave a short gap between notes. Figures are percenta
 - **Against 1.0.2** in the same test: averages within 2 points; the 99th percentile while playing 2-4 points higher,
   and about 10 points higher in the control sweep on the Force.
 
+2.1.0 adds the MODEL switch; on the Live III (MPC OS 3.10.1, one instance, 44.1 kHz, single notes): model 1 measures
+the same as 2.0.0 (9 / 16), model 2 about one point more (10 / 16, and 10 / 17 with eight voices). The refitted unit
+costs a little more solver time; it is still inside the band 2.0.0 was in.
+
 By the bench's limits (99th percentile up to 15 % passes, up to 35 % is a warning) the Live III is in the warning band
 and the Force is over it. On a Force, use one instance, leave QUALITY on AUTO or ECO, and use fewer instances of other
 heavy plugins if a project glitches.
