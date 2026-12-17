@@ -119,10 +119,10 @@ struct Inst {
 		c.distDrive = val("dist_drive") / 10;
 		c.distTone = val("dist_tone") / 10;
 		c.distLevel = val("dist_level") / 10;
-		// MODEL: 0 (the default, what old projects and presets hold) is model 1, the nominal
-		// calibration, as 2.0 and before. Model 2 is the unit upstream refitted in December 2026 —
+		// MODEL: 1 (the default since 2.1) is model 2, the unit upstream refitted in December 2026 —
 		// the knobs against their dials and more — shipped with TM3 at the service notes' 2.0 ms, as
 		// upstream's plugin does (the unit as fitted, 376.7 Hz, is what tb303render --unit gives).
+		// 0 is model 1, the nominal calibration of 2.0 and before, kept for comparison.
 		const int model = opt("model");
 		if (model != modelApplied) {
 			modelApplied = model;

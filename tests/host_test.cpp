@@ -192,7 +192,7 @@ static void testIdentity(const std::string& data)
     CHECK(e->dispatcher(e, effGetVendorVersion, 0, 0, nullptr, 0) == 2000, "version");
     // 2.0's own, appended: name, default text
     const char* added[][3] = {{"sub_volume", "Sub Level", "0.0"}, {"distortion", "Distortion", "OFF"}, {"dist_drive", "Dist", "5.0"},
-                              {"dist_tone", "Dist Tone", "5.0"}, {"dist_level", "Dist Level", "5.0"}, {"model", "Model", "OFF"}};
+                              {"dist_tone", "Dist Tone", "5.0"}, {"dist_level", "Dist Level", "5.0"}, {"model", "Model", "ON"}};
     for (int k = 0; k < 6; k++)
     {
         const int i = released + k;
@@ -492,14 +492,15 @@ static void testNewControls()
         close(e);
     }
     {
-        // The model switch: OFF is the unit 2.0 and before (what old projects and presets hold), ON is the unit
-        // upstream refitted. With the six voice hooks not in yet, ON changes the calibration the existing voice
-        // already reads (VCA swing and pin 1, the cutoff and decay tapers, the MEG peak, C13).
-        const auto off = run({});
-        const auto on = run({{"model", 1.f}});
+        // The model switch: ON (the default since 2.1) is the unit upstream refitted; OFF is the unit 2.0 and
+        // before, kept bit for bit for comparison. With the six voice hooks not in yet, the refitted unit changes
+        // the calibration the existing voice already reads (VCA swing and pin 1, the cutoff and decay tapers,
+        // the MEG peak, C13).
+        const auto old = run({{"model", 0.f}});
+        const auto on = run({});
         CHECK(sane(on) && rms(on, 441, 22050) > 1e-4, "model ON renders sound");
-        CHECK(differ(off, on) > 0.05, "model ON changes the sound (%g)", differ(off, on));
-        CHECK(run({{"model", 0.f}}) == off, "model OFF is the old unit, bit for bit");
+        CHECK(differ(old, on) > 0.05, "model ON changes the sound (%g)", differ(old, on));
+        CHECK(run({{"model", 1.f}}) == on, "model ON is the default, bit for bit");
         // Flipping it while a note rings must stay finite and in range: setCalibration re-solves the filters
         // mid-note (its delay lines kept), so a bad hand-off would show here.
         AEffect* e = open();

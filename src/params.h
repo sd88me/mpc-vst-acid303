@@ -51,7 +51,7 @@ static const param_t PARAMS[] = {
 	{"dist_drive", "Dist", "", 0.0f, 10.0f, 0.5f, 0, 0},
 	{"dist_tone", "Dist Tone", "", 0.0f, 10.0f, 0.5f, 0, 0},
 	{"dist_level", "Dist Level", "", 0.0f, 10.0f, 0.5f, 0, 0},
-	{"model", "Model", "", 0.0f, 0.0f, 0.0f, 2, OPTS_29},
+	{"model", "Model", "", 0.0f, 0.0f, 1.0f, 2, OPTS_29},
 };
 
 #define NPARAMS 30

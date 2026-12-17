@@ -1,18 +1,22 @@
 # Acid-303 2.1.0
 
-The circuit model gains a second voice: **MODEL** (a new switch, OFF by default) selects the accuracy work ported from
-[ro-mono-303](https://github.com/lemus-dev/lemus) v0.3.1 — a refitted unit for the TB-303 filter, noise and VCA, with
-the higher cutoff ceiling the service trim implies. **OFF is the sound of 1.x and 2.0.0**, so existing projects and
-presets are untouched; turn it on per preset or per Q-Link to try the new voice.
+The voice is refitted to the real machine. 2.1 plays the unit that upstream refitted in December 2026 — the accuracy
+work shipped after the simulation Acid-303 was first built on (from
+[ro-mono-303](https://github.com/lemus-dev/lemus) v0.3.1, ported here) — as its default voice.
 
-**New**
-- **MODEL: OFF / ON** (NRPN 29; no on-screen widget yet — reach it from a preset, a Q-Link, or your controller).
-  Model 2 measures a cutoff of about 1.85 kHz at the top of the range, against 1.35 kHz for model 1.
-- Model 2 also brings the noise and VCA behaviour of the refitted unit: a touch of noise into the VCA, and the
-  envelope-modulated mid point of the filter curve.
+**What the refit changed**
+- **The knobs against their dials.** Every control was re-measured against the schematic's dials and the unit refitted
+  with them: the cutoff, resonance, decay, accent and envelope tapers now land where the real machine's do, not where
+  a first fit put them.
+- **A filter that opens up.** The top of the cutoff range now measures about 1.85 kHz, against 1.35 kHz before — the
+  service notes' trimmer setting (TM3 at 2.0 ms), as on a real 303 trammed for the full range.
+- **The noise and the VCA of the refitted unit:** a touch of noise into the VCA, and the envelope-modulated mid point
+  of the filter curve, so the voice behaves like the circuit at the edges of its range.
 
-**CPU** (one instance, 44.1 kHz, Live III): model 1 is the same as 2.0.0; model 2 costs about one more point of an
-audio block on average.
+**Compatibility**
+- The same plugin: name, id, parameter numbers, project and preset format. Install it over 2.0.0; projects saved with
+  2.0 and earlier open in it and play the refitted voice. The sound of 2.0 and before remains available as the
+  voice's first fit (parameter 29, NRPN 29, or a Q-Link).
 
-**Fixed / changed**
-- Nothing else: the parameter numbers, presets and project format are the same as 2.0.0. Install it over 2.0.0.
+**CPU** (one instance, 44.1 kHz, Live III): the refitted voice costs about one more point of an audio block on
+average than 2.0 did — same class of load, one instance per project as before.

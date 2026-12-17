@@ -136,13 +136,14 @@ The voice is the TB-303 machine from **[Lemus](https://github.com/lemus-dev/lemu
 instrument host by the Lemus authors, carrying the accuracy work Lemus shipped after v0.1.3 — the model 2 of
 ro-mono-303 v0.3.1 — behind the MODEL switch. It is played from MIDI or from the MPC's own sequencer.
 
-The voice carries two model versions. **Model 1** is the simulation as it was ported here: the unit fitted to Din
-Sync's reference recordings, and what existing presets and saved projects hold. With the MODEL switch OFF — the
-default — Acid-303 makes the same sound, bit for bit, as 2.0 and earlier. **Model 2** is the unit upstream refitted
-in December 2026: every knob re-measured against the schematic's dials and the unit refitted with them, shipped with
-the filter trimmer (TM3) at the service notes' 2.0 ms, as upstream's plugin does. MODEL is parameter 29 (NRPN 29,
-OFF/ON, default OFF). The skin has no widget for it — set it with NRPN, a Q-Link or a preset; presets store it like
-any other parameter, so a project keeps the model it was saved with.
+The voice carries two model versions. **Model 2** is the unit upstream refitted in December 2026: every knob
+re-measured against the schematic's dials and the unit refitted with them, shipped with the filter trimmer (TM3) at
+the service notes' 2.0 ms, as upstream's plugin does. It is the voice Acid-303 plays by default, and what 2.1's
+factory presets and new sounds use. **Model 1** is the simulation as it was first ported here — the unit fitted to Din
+Sync's reference recordings, the sound of 2.0 and earlier — and stays selectable for comparison: MODEL is parameter 29
+(NRPN 29, OFF/ON, default ON). The skin has no widget for it — set it with NRPN, a Q-Link or a preset; presets store it
+like any other parameter, so a project keeps the model it was saved with. Projects saved with 2.0 and earlier hold no
+switch value, so they open on the default, model 2.
 
 What Lemus models, and how closely it matches:
 
