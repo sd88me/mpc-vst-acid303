@@ -66,5 +66,7 @@ else   # until the native skin exists: the builder's default pages
   python3 "$SDK/tools/gen_ui.py" --params build/native/params.json --out "$FOLDER/Plugin Skins" >/dev/null
 fi
 cp LICENSE "$FOLDER/"
+# Sounds mode tile + Track Edit icon (MPC Plugin SDK 1.2, docs/plugin-images.md): browser_images/ -> Plugin Skins/browser_images/
+if [ -d browser_images ]; then mkdir -p "$FOLDER/Plugin Skins/browser_images"; cp browser_images/*.png "$FOLDER/Plugin Skins/browser_images/"; fi
 python3 "$SDK/tools/validate.py" "$FOLDER" || true
 echo "built: $FOLDER"
