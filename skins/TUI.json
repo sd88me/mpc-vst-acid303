@@ -69,66 +69,6 @@
           }
         },
         {
-          "key": "menu overlay",
-          "value": {
-            "version": 2,
-            "actions": [],
-            "backgroundData": {
-              "version": 1,
-              "focussed": {
-                "version": 1,
-                "colour": "0",
-                "image": ""
-              },
-              "unfocussed": {
-                "version": 1,
-                "colour": "0",
-                "image": ""
-              }
-            },
-            "ignoreMousePresses": true,
-            "disableCoarseDataWheel": false,
-            "componentsData": [
-              {
-                "version": 2,
-                "componentData": {
-                  "version": 1,
-                  "name": "overlay",
-                  "type": "MenuOverlay",
-                  "data": {
-                    "version": 1,
-                    "version": 1,
-                    "actions": [
-                      {
-                        "version": 1,
-                        "onAction": "Focus Lost",
-                        "handler": "Focus Lost",
-                        "handleName": "Focus Lost",
-                        "additionalData": ""
-                      }
-                    ],
-                    "withNumbers": false,
-                    "handleName": "Data"
-                  }
-                },
-                "handle remapping": {
-                  "version": 1,
-                  "map": []
-                },
-                "bounds": {
-                  "version": 2,
-                  "acceptsHWFocus": "Yes",
-                  "showWhenDataModelInvalid": "Show",
-                  "whenVisible": "Always",
-                  "boundsType": "Absolute",
-                  "bounds": "0 0 1280 800",
-                  "additionalInvalidatingHandles": []
-                }
-              }
-            ]
-          }
-        },
-        {
           "key": "switch_158x80_158x80",
           "value": {
             "version": 2,
@@ -139,13 +79,6 @@
                 "handler": "Q-Link",
                 "handleName": "Data",
                 "additionalData": ""
-              },
-              {
-                "version": 1,
-                "onAction": "Enter Pressed",
-                "handler": "Show Overlay",
-                "handleName": "Data",
-                "additionalData": "menu overlay"
               }
             ],
             "backgroundData": {
@@ -266,13 +199,6 @@
                 "handler": "Q-Link",
                 "handleName": "Data",
                 "additionalData": ""
-              },
-              {
-                "version": 1,
-                "onAction": "Enter Pressed",
-                "handler": "Show Overlay",
-                "handleName": "Data",
-                "additionalData": "menu overlay"
               }
             ],
             "backgroundData": {
@@ -721,13 +647,6 @@
                 "handler": "Q-Link",
                 "handleName": "Data",
                 "additionalData": ""
-              },
-              {
-                "version": 1,
-                "onAction": "Enter Pressed",
-                "handler": "Show Overlay",
-                "handleName": "Data",
-                "additionalData": "menu overlay"
               }
             ],
             "backgroundData": {
@@ -878,13 +797,6 @@
                 "handler": "Q-Link",
                 "handleName": "Data",
                 "additionalData": ""
-              },
-              {
-                "version": 1,
-                "onAction": "Enter Pressed",
-                "handler": "Show Overlay",
-                "handleName": "Data",
-                "additionalData": "menu overlay"
               }
             ],
             "backgroundData": {
@@ -1035,13 +947,6 @@
                 "handler": "Q-Link",
                 "handleName": "Data",
                 "additionalData": ""
-              },
-              {
-                "version": 1,
-                "onAction": "Enter Pressed",
-                "handler": "Show Overlay",
-                "handleName": "Data",
-                "additionalData": "menu overlay"
               }
             ],
             "backgroundData": {

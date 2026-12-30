@@ -10,8 +10,7 @@ parameter with options and list exactly those options.
 
 Focus: every radio group must be placed with acceptsHWFocus "Yes" (the hardware cursor keys and a touch focus it, and
 the data wheel then steps through its replacementStrings choices), its component must have an invisible Focus child
-that shows WhenFocussed (no highlight, like the knobs and keys), and it must open a local MenuOverlay (Enter Pressed
--> Show Overlay).
+that shows WhenFocussed (no highlight, like the knobs and keys).
 
 Golden reference: every file tools/make_tui.py writes without the Blender render (TUI.json, Q-Links.json, the toggle,
 knob, key and button pictures, the clear touch areas) is listed with its SHA-256 in tools/skin_golden.json and must
@@ -184,14 +183,12 @@ def check(skins_dir):
     for handle, button_id, n in buttons(tui, defs):
         if n > 1:                                       # n == 1 is a toggle, not a radio group
             groups.setdefault(handle, []).append((button_id, n))
-    overlay_ok = lambda name: any(c["componentData"]["type"] == "MenuOverlay"
-                                  for c in defs.get(name, {}).get("componentsData", []))
     for handle, placed, definition in focusable_groups(tui, defs):
         if placed["bounds"].get("acceptsHWFocus") != "Yes":
             errors.append("%s: radio switch is not focusable (acceptsHWFocus %r on its '%s' entry)"
                           % (handle, placed["bounds"].get("acceptsHWFocus"), placed["componentData"]["type"]))
         if definition is None:
-            errors.append("%s: radio switch is not a local component definition with Focus and overlay" % handle)
+            errors.append("%s: radio switch is not a local component definition with Focus" % handle)
             continue
         children = definition.get("componentsData", [])
         focus = [c for c in children if c["componentData"]["type"] == "Focus"
@@ -203,9 +200,6 @@ def check(skins_dir):
                  or c["componentData"]["data"].get("outlineThickness", 0) != 0 for c in focus):
             errors.append("%s: radio switch has a visible focus highlight (the Focus child must be transparent, like the knobs and keys)"
                           % handle)
-        if not any(a.get("onAction") == "Enter Pressed" and a.get("handler") == "Show Overlay"
-                   and overlay_ok(a.get("additionalData")) for a in definition.get("actions", [])):
-            errors.append("%s: radio switch has no Enter Pressed -> Show Overlay to a local MenuOverlay" % handle)
 
     def order(handle):
         i = param_index(handle)
@@ -240,7 +234,7 @@ def check(skins_dir):
         for e in errors:
             print("FAIL   " + e)
         return False
-    print("OK     TUI.json: %d radio switches, each focusable (invisible Focus child, Enter opens the MenuOverlay) and with a"
+    print("OK     TUI.json: %d radio switches, each focusable (invisible Focus child) and with a"
           " replacementStrings entry matching its options (%s)"
           % (len(groups), ", ".join("%s: %d" % (h, len(strings[h])) for h in sorted(groups, key=order))))
     print("OK     golden: %d generator files match tools/skin_golden.json (rendered bg_*.png and browser_images/soundsmode.png not hashed)"

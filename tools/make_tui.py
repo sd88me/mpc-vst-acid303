@@ -5,7 +5,7 @@ Each tab is one background (the case tools/make_acid_skin.py renders, with the p
 live widgets at the places tools/skin_pages.py gives them:
   knobs      a 64-frame film strip per size, transparent round the knob (1.0.2's knob, drawn by skin/make_skin.py)
   switches   one picture per position of the toggle, under one focusable control over its touch rows: a tap picks a
-             position, the cursor keys focus it, the data wheel steps the choices and Enter opens the choice list
+             position, the cursor keys focus it and the data wheel steps the choices
   keys       a button with 1.0.2's red keycap, off and on
   presets    SAVE and DELETE on both tabs; the naming keyboard, a page laid over either tab while kb_open = 1 (the
              controls under it are hidden, so no tap reaches them)
@@ -107,7 +107,7 @@ NO_FOCUS = {"version": 1, "backgroundColour": "00000000", "outlineColour": "0000
             "outlineThickness": 0.0}
 KNOB_ACTIONS = [act("Mouse Down", "Q-Link"), act("Double Click", "Show Overlay", "knob overlay", ""),
                 act("Enter Pressed", "Show Overlay", "knob overlay", "")]
-SWITCH_ACTIONS = [act("Mouse Down", "Q-Link"), act("Enter Pressed", "Show Overlay", "menu overlay", "Data")]
+SWITCH_ACTIONS = [act("Mouse Down", "Q-Link")]   # no Enter list: MPC's MenuOverlay shows empty rows (Live III)
 
 
 def overlay_def():
@@ -116,13 +116,6 @@ def overlay_def():
              ("overlayType", "Knob With Header"), ("scaleType", "Linear"), ("polarityType", "Unipolar"),
              ("showMinusSign", True), ("handleName", "Data"))
     return {"key": "knob overlay", "value": component([entry("overlay", "KnobOverlay", ov, "0 0 1280 800", focus="Yes")], ignore=True)}
-
-
-def menu_overlay_def():
-    """The MPC's choice list (Enter on a focused switch); its rows are the parameter's replacementStrings."""
-    ov = Obj(("version", 1), ("version", 1), ("actions", [act("Focus Lost", "Focus Lost", handle="Focus Lost")]),
-             ("withNumbers", False), ("handleName", "Data"))
-    return {"key": "menu overlay", "value": component([entry("overlay", "MenuOverlay", ov, "0 0 1280 800", focus="Yes")], ignore=True)}
 
 
 class Skin:
@@ -183,7 +176,7 @@ class Skin:
 
         The control is the SDK's radio-group pattern: acceptsHWFocus on the placed instance, an invisible Focus child
         that shows WhenFocussed (no highlight, like the knobs and keys), one Button per position (a tap picks it); the
-        data wheel steps the choices through the replacementStrings, and Enter opens the choice list.
+        data wheel steps the choices through the replacementStrings.
         """
         key, n = s["key"], s["n"]
         positions = ["up", "down"] if n == 2 else ["up", "mid", "down"]
@@ -363,7 +356,7 @@ def main(opt):
                     for s in sorted((s for page in pages for s in page.scene["switches"]), key=lambda s: LOCK.index(s["key"]))]
     tui = {"pageData": {"version": 1,
                         "componentDefinitions": {"version": 2, "importFiles": [],
-                                                 "localComponentDefinitions": [overlay_def(), menu_overlay_def()] +
+                                                 "localComponentDefinitions": [overlay_def()] +
                                                  [{"key": k, "value": v} for k, v in skin.defs.items()]},
                         "replacementStrings": replacements, "info": {"version": 1, "type": "CompleteDescription"}, "tabs": tabs}}
     with open(os.path.join(OUT, "TUI.json"), "w") as f:

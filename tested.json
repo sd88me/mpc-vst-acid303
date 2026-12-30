@@ -19,5 +19,12 @@
   "firmware": "MPC OS 3.10.1",
   "date": "2026-12-17",
   "note": "Installed from the release zip with its install.sh over 2.0.0; the user's preset file was kept. The full plugin lifecycle (open, play, parameter sweep) ran on the device with MODEL off and on; model 2 costs about one more point of an audio block than 2.0.0."
+ },
+ {
+  "version": "2.1.2",
+  "device": "MPC Live III (Gen2)",
+  "firmware": "MPC OS 3.11.0",
+  "date": "2026-12-30",
+  "note": "The new skin tried by hand on the device: switches and data wheel work. Plugin code is the same as 2.1.1; the release zip itself was not installed."
  }
 ]
