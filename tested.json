@@ -26,5 +26,12 @@
   "firmware": "MPC OS 3.11.0",
   "date": "2026-12-30",
   "note": "The new skin tried by hand on the device: switches and data wheel work. Plugin code is the same as 2.1.1; the release zip itself was not installed."
+ },
+ {
+  "version": "2.1.3",
+  "device": "MPC Live III (Gen2)",
+  "firmware": "MPC OS 3.11.0",
+  "date": "2026-12-30",
+  "note": "The rebuilt skin on the device: SAVE, the naming keyboard and DELETE work. Plugin code is the same as 2.1.1; the release zip itself was not installed."
  }
 ]

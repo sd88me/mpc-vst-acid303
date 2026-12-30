@@ -228,6 +228,32 @@ def check(skins_dir):
             elif not isinstance(value, list) or value != opts:
                 errors.append("replacementStrings %s (%s): %r, the parameter's options are %r" % (handle, name, value, opts))
 
+    # every front-end control (preset buttons, the name field, the keyboard) must be in the skin at its current index: a skin
+    # left behind by a new parameter points every one of them a place off (2.1.0 to 2.1.2, when MODEL was added).
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from local_params import LOCAL
+    used = set()
+
+    def handles(o):
+        if isinstance(o, dict):
+            for r in (o.get("handle remapping") or {}).get("map", []):
+                used.add(r["value"])
+            for v in o.values():
+                handles(v)
+        elif isinstance(o, list):
+            for v in o:
+                handles(v)
+
+    handles(tui)
+    shown_by = "IndexedEnabling/1/2/Parameter %d" % lock.index("kb_open")   # no control: it only shows the keyboard page
+    if shown_by not in json.dumps(tui):
+        errors.append("kb_open: nothing in the skin is shown by Parameter %d (regenerate with tools/make_tui.py)" % lock.index("kb_open"))
+    for key, _ in LOCAL:
+        if key != "kb_open" and "Parameter %d" % lock.index(key) not in used:
+            errors.append("%s: no control in the skin is bound to Parameter %d (regenerate with tools/make_tui.py)" % (key, lock.index(key)))
+    if "model" in lock and "Parameter %d" % lock.index("model") in used:
+        errors.append("model: a skin control is bound to MODEL, which has none")
+
     golden_count = check_golden(skins_dir, errors)
 
     if errors:
