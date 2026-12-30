@@ -27,6 +27,7 @@ distortion
 dist_drive
 dist_tone
 dist_level
+model
 fav_add
 fav_del
 fav_name

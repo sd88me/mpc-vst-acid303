@@ -184,7 +184,7 @@ static void testIdentity(const std::string& data)
     CHECK(text(e, effGetEffectName, 0) == AC_EXPECT_NAME, "name \"%s\"", text(e, effGetEffectName, 0).c_str());
     CHECK(text(e, effGetVendorString, 0) == id["vendor"], "vendor");
     const int released = std::stoi(id["params"]);
-    CHECK(released == 24 && e->numParams == NTOTAL && NPARAMS == released + 5 && NTOTAL == NPARAMS + 46, "%d parameters", e->numParams);
+    CHECK(released == 24 && e->numParams == NTOTAL && NPARAMS == released + 6 && NTOTAL == NPARAMS + 46, "%d parameters", e->numParams);
     CHECK(e->numInputs == 0 && e->numOutputs == 2, "channels");
     CHECK(std::stoi(id["programs"]) == 0 && e->numPrograms == kFactory + kFavSlots, "%d programs", e->numPrograms);   // new in 2.0
     CHECK((e->flags & effFlagsIsSynth) && (e->flags & effFlagsProgramChunks) && (e->flags & effFlagsCanReplacing), "flags %x", e->flags);
@@ -192,8 +192,8 @@ static void testIdentity(const std::string& data)
     CHECK(e->dispatcher(e, effGetVendorVersion, 0, 0, nullptr, 0) == 2000, "version");
     // 2.0's own, appended: name, default text
     const char* added[][3] = {{"sub_volume", "Sub Level", "0.0"}, {"distortion", "Distortion", "OFF"}, {"dist_drive", "Dist", "5.0"},
-                              {"dist_tone", "Dist Tone", "5.0"}, {"dist_level", "Dist Level", "5.0"}};
-    for (int k = 0; k < 5; k++)
+                              {"dist_tone", "Dist Tone", "5.0"}, {"dist_level", "Dist Level", "5.0"}, {"model", "Model", "ON"}};
+    for (int k = 0; k < 6; k++)
     {
         const int i = released + k;
         CHECK(std::string(added[k][0]) == PARAMS[i].key && text(e, effGetParamName, i) == added[k][1] && disp(e, i) == added[k][2],
@@ -489,6 +489,30 @@ static void testNewControls()
             all.insert(all.end(), x.begin(), x.end());
         }
         CHECK(sane(all), "switching and turning while playing");
+        close(e);
+    }
+    {
+        // The model switch: ON (the default since 2.1) is the unit upstream refitted; OFF is the unit 2.0 and
+        // before, kept bit for bit for comparison. With the six voice hooks not in yet, the refitted unit changes
+        // the calibration the existing voice already reads (VCA swing and pin 1, the cutoff and decay tapers,
+        // the MEG peak, C13).
+        const auto old = run({{"model", 0.f}});
+        const auto on = run({});
+        CHECK(sane(on) && rms(on, 441, 22050) > 1e-4, "model ON renders sound");
+        CHECK(differ(old, on) > 0.05, "model ON changes the sound (%g)", differ(old, on));
+        CHECK(run({{"model", 1.f}}) == on, "model ON is the default, bit for bit");
+        // Flipping it while a note rings must stay finite and in range: setCalibration re-solves the filters
+        // mid-note (its delay lines kept), so a bad hand-off would show here.
+        AEffect* e = open();
+        e->setParameter(e, idx("model"), 1.f);
+        std::vector<float> all;
+        for (int k = 0; k < 60; k++)
+        {
+            e->setParameter(e, idx("model"), (float)(k % 2));
+            const auto x = render(e, 128, k == 0 ? std::vector<Ev>{{0, 0x90, 36, 100}} : std::vector<Ev>{});
+            all.insert(all.end(), x.begin(), x.end());
+        }
+        CHECK(sane(all), "flipping the model while a note rings");
         close(e);
     }
 }

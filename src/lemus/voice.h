@@ -61,6 +61,7 @@ struct Calibration {
 	double taperAShape = 0;     // their law: 0 exponential, 1 two straight segments meeting at mid
 	double cutoffTaperMid = 0;  // CUT OFF's own share at mid when > 0 (a unit whose CUT OFF pot differs:
 	                            // with TM3 holding cutoff centre, it sets how high full CUT OFF reaches)
+	double envModTaperMid = 0;  // ENV MOD's own share at mid when > 0 (a unit whose ENV MOD pot differs)
 	double decayTaperMid = 0.15; // DECAY (1M A): the same
 	double decayTaperShape = 0;
 	double pin1ShiftV = 0;      // the BA662's I_ABC input (pin 1) against Q31's V_EB, from nominal: how deep Q31
@@ -68,11 +69,30 @@ struct Calibration {
 	double vcaSwing = 1;        // the BA662 output's swing either side of its bias, against the reverse-engineered chip's
 	double c13UF = 1.0;         // C13, the accent sweep's capacitor (1 uF electrolytic)
 	double vr4bOhms = 50e3;     // VR4-B, RESONANCE's second gang in the accent sweep (50k B)
+	// The knobs against their dials: each pot's track runs from <knob>DialLow to <knob>DialHigh of
+	// the knob's turn (0 and 1: the dial is the track), before its law (taperA, taperB).
+	double cutoffDialLow = 0, cutoffDialHigh = 1, resDialLow = 0, resDialHigh = 1;
+	double envModDialLow = 0, envModDialHigh = 1, decayDialLow = 0, decayDialHigh = 1;
+	double accentDialLow = 0, accentDialHigh = 1;
+	// The top of the range. ladderIMax: where Q11's saturation soft-limits the ladder current (its
+	// collector nearing node E, ~0.65 mA estimated). resLossI: a loss in the resonance loop growing
+	// with the ladder current, the loop's gain over 1 + (I / resLossI)^2 (0: none).
+	double ladderIMax = 0.65e-3, resLossI = 0;
+	double r72Ohms = 100e3;     // R72, the accent sweep's wiper into the cutoff summing node
+	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
+	// the VCA with the signal, so it comes and goes with each note.
+	double vcaNoiseNv = 0;
 };
 
 // The unit Lemus plays: the defaults above with the trims and open part values fitted to a real
 // TB-303 (Din Sync's reference recordings, 400 notes; tools/compare/dinsync_fit.py, docs/model.md).
-inline Calibration unitCalibration()
+// `model` is the model version a session is saved with (upstream's plugin/PluginProcessor.h): a
+// session keeps the unit it was saved with. 1: as fitted 2026-10 (to ro-mono-303 0.2.8). 2
+// (2026-12): the knobs against their dials and the unit refitted with them. From model 2 the plugin
+// ships this unit with TM3 at the service notes' 2.0 ms (its factory trims), not at the fitted ring
+// below; tb303render --unit is the unit as fitted.
+constexpr int kLatestModel = 2;
+inline Calibration unitCalibration(int model = kLatestModel)
 {
 	Calibration c;
 	c.vcfRingHz = 400;        // TM3 at a 2.5 ms ring, the slow end of the service tolerance
@@ -95,6 +115,50 @@ inline Calibration unitCalibration()
 	// sweep charges C13 faster and reaches as high as acidvoice.com's unit's (it was 1.3-2.3
 	// semitones short), and Din Sync's accented notes' first 150 ms come closer too.
 	c.vr4bOhms = 37.5e3;
+	if (model >= 2) {
+		// Every knob against its dial, fitted to both measured units (docs/model.md, "The knobs
+		// against their dials"): CUT OFF's, RESONANCE's and ACCENT's tracks start ~16-18 % into the
+		// knob's turn, DECAY's at once (ENV MOD's: below); RESONANCE's and ACCENT's end at 90 and 84 %.
+		// Refitted with them (Din Sync's 400 notes, score 4.89 -> 3.75): CUT OFF's law (and ENV MOD's
+		// until its own, below), DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (#275000: 2.7 ms).
+		c.vcfRingHz = 376.7;
+		c.taperAMid = 0.2424;
+		c.decayTaperMid = 0.178;
+		c.cutoffDialLow = 0.18;
+		c.resDialLow = 0.18;
+		c.resDialHigh = 0.90;
+		c.accentDialLow = 0.16;
+		c.accentDialHigh = 0.84;
+		// The resonance near the top of the range: both measured units' whistle at 10-16 kHz (every
+		// knob 100 %) stands 4-6 dB under the schematic's, which SPICE and the model agree on, while
+		// at low cutoffs full RESONANCE matches within 0.1 dB. Fitted to Din Sync's note (score
+		// 3.75 -> 3.69); mechanism not known.
+		c.resLossI = 1.1e-3;
+		// The accent at CUT OFF 0, too dark on all three real units: refitted with Din Sync's 400 notes
+		// and both units' accents (score 3.69 -> 3.64, the accent's brightness 13.9 -> 12.7 dB RMS):
+		// the sweep's R72 14 % under its 100k, the MEG's peak 9.58 V. What is left (its 30-120 ms,
+		// 10-18 dB dark) no part on the schematic gives.
+		c.r72Ohms = 86e3;
+		c.megPeakV = 9.583;
+		// The hiss a note carries: both units' notes hiss white, 14 dB over the recordings' floor between
+		// notes (#275000; the VCA lets it through with the note), at the same level against the note on
+		// both (within 1 dB at 2-16 kHz) with 16 nV/sqrt(Hz) at the BA662's input.
+		c.vcaNoiseNv = 16;
+		// ENV MOD against its dial, apart from CUT OFF's (Din Sync's plain notes at full RESONANCE rang 3-4.5
+		// semitones high at ENV MOD 25-50 % and every knob near half was 4-8 dB too bright at 0.6-3.2 kHz on
+		// Din Sync's and ADSR Sounds' units): fitted to the A/B scan's measures on Din Sync's and #275000's
+		// scenes, its track starts 16 % into the knob's turn and ends at 90 %, as CUT OFF's, RESONANCE's and
+		// ACCENT's do, with the A law's printed 15 % at mid.
+		c.envModTaperMid = 0.15;
+		c.envModDialLow = 0.16;
+		c.envModDialHigh = 0.90;
+		// The accent sweep at high RESONANCE, too high on both measured units with model 1's VR4-B
+		// (Din Sync's accents at RESONANCE 100 % 5.5-7.5 semitones over the recording in their first
+		// 50 ms): VR4-B back at its printed 50k and C13 20 % over its 1 uF (an electrolytic's
+		// tolerance) bring them to 2.2-4 semitones, and #275000's from 4-6.5 to 1.5-4.
+		c.vr4bOhms = 50e3;
+		c.c13UF = 1.2;
+	}
 	return c;
 }
 
